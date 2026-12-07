@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#1e4f8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="검사기록">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>현장검사 기록</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#fff;color:#1c2430;font-size:15px;overscroll-behavior:none}
+button{font:inherit;border:none;background:none;color:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+.view{position:fixed;inset:0;display:none;flex-direction:column;background:#fff}
+.view.on{display:flex}
+.top{background:#1e4f8a;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:8px}
+.top .tt{flex:1;min-width:0}
+.top .t{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .s{font-size:12px;opacity:.85;margin-top:2px}
+.tb{color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 10px;font-size:13px;white-space:nowrap}
+.tb:disabled{opacity:.35}
+.placebar{background:#eaf2fb;border-bottom:1px solid #cfdcea;padding:9px 14px;font-size:13px;display:flex;align-items:center;gap:8px}
+.placebar .pl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.placebar b{color:#1e4f8a}
+.sbtn{border:1px solid #1e4f8a;color:#1e4f8a;border-radius:6px;padding:4px 10px;font-size:12px;background:#fff;white-space:nowrap}
+.cnt{display:flex;gap:6px;padding:9px 14px;font-size:13px;flex-wrap:wrap;border-bottom:1px solid #edf0f3}
+.chip{border-radius:14px;padding:3px 10px;background:#f1f3f5}
+.chip.g{background:#e6f4ea;color:#1e7b34}.chip.r{background:#fde8e8;color:#b42318}
+.chip.t{background:#fff4e0;color:#9a5b00;font-weight:700}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+table.lst{width:100%;border-collapse:collapse}
+.lst th{position:sticky;top:0;background:#f5f7fa;color:#556;font-weight:600;font-size:13px;padding:8px 12px;text-align:left;border-bottom:1px solid #dde3ea}
+.lst td{padding:13px 12px;border-bottom:1px solid #edf0f3;font-size:16px}
+.lst td.no,.lst th.no{width:58px;text-align:center;color:#667}
+.lst tr:active td{background:#f0f5fb}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:9px;vertical-align:middle;background:#c3cad3}
+.dot.g{background:#2e9e4f}.dot.r{background:#d92d20}
+.pc{font-size:12px;color:#7a8794;margin-left:6px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3px}
+.lst tr.new td.h{color:#1e4f8a;font-weight:700;background:#f4f8fd;outline:2px dashed #8fb1d8;outline-offset:-4px}
+.lst .nohbl{color:#a0a8b2}
+.bottom{border-top:1px solid #dde3ea;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:8px;background:#fafbfc}
+.b{flex:1;text-align:center;border-radius:10px;padding:13px 0;font-size:15px;font-weight:700}
+.b.p{background:#1e4f8a;color:#fff}.b.o{background:#fff;border:1.5px solid #1e4f8a;color:#1e4f8a}.b.g{background:#eef1f4;color:#445}
+.b.d{background:#fff;border:1.5px solid #d92d20;color:#d92d20}
+.b:disabled{opacity:.4}
+.form{padding:2px 14px 20px}
+.f{display:flex;border-bottom:1px solid #edf0f3;min-height:52px;align-items:center;padding:6px 0}
+.f .k{width:88px;flex:none;font-size:13px;color:#5b6b7c;font-weight:600}
+.f .v{flex:1;min-width:0;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.in{flex:1;min-width:0;border:1px solid #cfd6de;border-radius:8px;padding:9px 10px;font-size:16px;background:#fff;width:100%}
+.in:focus{outline:2px solid #8fb1d8;border-color:#1e4f8a}
+textarea.in{min-height:84px;resize:vertical;line-height:1.45}
+.ic{width:42px;height:42px;flex:none;border-radius:8px;background:#eef3f9;display:flex;align-items:center;justify-content:center;font-size:19px}
+.tag{border-radius:6px;padding:4px 10px;font-weight:700;font-size:14px}
+.tag.r{background:#fde8e8;color:#b42318}.tag.g{background:#e6f4ea;color:#1e7b34}.tag.n{background:#f1f3f5;color:#889}
+.auto{font-size:11px;color:#8a96a3}
+.hint{font-size:11px;color:#8a96a3;width:100%;margin-top:3px}
+.qc{display:flex;gap:6px;width:100%;margin-top:6px;flex-wrap:wrap}
+.qc button{border:1px solid #cfd6de;border-radius:16px;padding:5px 11px;font-size:13px;background:#fff}
+.qc button.on{background:#1e4f8a;color:#fff;border-color:#1e4f8a}
+.sugg{width:100%;display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.sugg button{text-align:left;border:1px solid #f0c36d;background:#fff8e6;border-radius:8px;padding:8px 10px;font-size:14px}
+.link{color:#1e4f8a;text-decoration:underline;font-size:15px}
+.photos{display:flex;gap:6px;flex-wrap:wrap}
+.ph{width:66px;height:66px;border-radius:8px;background:#dfe5ec center/cover no-repeat;position:relative}
+.ph span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);color:#fff;font-size:10px;text-align:center;border-radius:0 0 8px 8px}
+.ph.add{background:#f4f8fd;border:2px dashed #8fb1d8;color:#1e4f8a;font-size:28px;display:flex;align-items:center;justify-content:center}
+/* modal */
+.mask{position:fixed;inset:0;background:rgba(15,22,32,.5);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.mask.on{display:flex}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:88vh;border-radius:16px 16px 0 0;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.center{border-radius:14px;margin:auto 18px;max-height:80vh}
+.mask.mid{align-items:center}
+.sh{padding:14px 16px 10px;font-size:17px;font-weight:700;border-bottom:1px solid #edf0f3;display:flex;align-items:center;gap:8px}
+.sh .x{margin-left:auto;font-size:22px;color:#889;padding:0 4px}
+.sb{overflow-y:auto;flex:1;padding:6px 0}
+.sf{padding:10px 12px 14px;display:flex;gap:8px;border-top:1px solid #edf0f3}
+.it{display:flex;align-items:center;gap:10px;padding:13px 16px;border-bottom:1px solid #f1f3f5;width:100%;text-align:left;font-size:15px}
+.it:active{background:#f0f5fb}
+.it .c{width:34px;font-weight:700;color:#1e4f8a;flex:none}
+.it.sel{background:#eaf2fb}
+.it .r{margin-left:auto;color:#889;font-size:13px}
+.msg{padding:16px;font-size:15px;line-height:1.55;white-space:pre-line}
+.search{margin:8px 14px;display:flex}
+.sec{font-size:12px;color:#7a8794;padding:10px 16px 4px;font-weight:700}
+.row{padding:8px 16px;display:flex;align-items:center;gap:10px}
+.row label{flex:1}
+/* camera */
+.cam{position:fixed;inset:0;background:#000;z-index:60;display:none;flex-direction:column}
+.cam.on{display:flex}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam .ctop{position:relative;z-index:2;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;gap:8px;color:#fff;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.cam .ctop .t{flex:1;font-size:15px}
+.cam .guide{position:absolute;z-index:1;left:6%;width:88%;top:30%;height:20%;border:3px solid #39d98a;border-radius:10px;box-shadow:0 0 0 2000px rgba(0,0,0,.4)}
+.cam .ghint{position:absolute;z-index:2;top:calc(30% - 34px);width:100%;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+.cam .cbot{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:16px 20px calc(env(safe-area-inset-bottom) + 18px);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+.shut{width:72px;height:72px;border-radius:50%;background:#fff;border:6px solid #9aa4ae}
+.shut:active{transform:scale(.92)}
+.cbtn{color:#fff;font-size:14px;border:1px solid rgba(255,255,255,.6);border-radius:8px;padding:8px 12px;min-width:76px;text-align:center}
+.thumb{width:56px;height:56px;border-radius:8px;border:2px solid #fff;background:#333 center/cover;position:relative}
+.thumb b{position:absolute;right:-8px;top:-8px;background:#d92d20;color:#fff;border-radius:11px;font-size:12px;min-width:22px;height:22px;line-height:22px;text-align:center}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3;transition:opacity .15s}
+.ocrres{position:absolute;z-index:4;left:0;right:0;bottom:0;background:#fff;border-radius:16px 16px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom) + 14px);display:none}
+.ocrres.on{display:block}
+.cand{display:flex;justify-content:space-between;align-items:center;border:1.5px solid #cfd6de;border-radius:10px;padding:11px 12px;margin-bottom:7px;font-size:18px;font-weight:700;width:100%}
+.cand small{font-size:11px;font-weight:400;color:#7a8794}
+.cand.best{border-color:#1e4f8a;background:#eaf2fb}
+.busy{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;color:#fff;font-size:16px;flex-direction:column;gap:14px}
+.busy.on{display:flex}
+.spin{width:42px;height:42px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.viewer{position:fixed;inset:0;background:#000;z-index:70;display:none;flex-direction:column}
+.viewer.on{display:flex}
+.viewer img{flex:1;object-fit:contain;width:100%;min-height:0}
+.toast{white-space:pre-line;position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(20,28,38,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:99;display:none;max-width:86%;text-align:center}
+.toast.on{display:block}
+.tgt td{padding:11px 12px}
+.tgt .st{font-size:12px;border-radius:10px;padding:2px 8px}
+.st.done{background:#e6f4ea;color:#1e7b34}.st.todo{background:#fff4e0;color:#9a5b00}.st.out{background:#eef1f4;color:#556}
+.tabs{display:flex;border-bottom:1px solid #dde3ea}
+.tabs button{flex:1;padding:11px 0;font-size:14px;color:#667;border-bottom:3px solid transparent}
+.tabs button.on{color:#1e4f8a;font-weight:700;border-bottom-color:#1e4f8a}
+.chk{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #f1f3f5}
+.chk input[type=checkbox]{width:22px;height:22px;flex:none}
+.chk .in{font-size:16px;padding:7px 9px}
+.chk .why{font-size:11px;color:#9a5b00;white-space:nowrap}
+.ph{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.ph .ck{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);color:#fff;font-size:14px;line-height:18px;text-align:center}
+.ph.selm{outline:2px solid transparent}
+.ph.chk{outline:3px solid #1e4f8a;outline-offset:1px}
+.ph.chk .ck{background:#1e4f8a}
+.selbar{width:100%;display:flex;align-items:center;gap:6px;margin-top:8px;font-size:13px}
+.selbar .n{flex:1;font-weight:700;color:#1e4f8a}
+.selbar button{border:1px solid #cfd6de;border-radius:8px;padding:6px 10px;background:#fff}
+.selbar button.del{border-color:#d92d20;color:#fff;background:#d92d20}
+.scanline{position:absolute;left:4%;right:4%;top:50%;height:2px;background:#ff4d4d;box-shadow:0 0 6px #ff4d4d;animation:scn 1.6s ease-in-out infinite}
+@keyframes scn{0%,100%{top:15%}50%{top:85%}}
+.addcode{width:100%;margin-top:8px;border:1.5px dashed #8fb1d8;color:#1e4f8a;background:#f4f8fd;border-radius:8px;padding:9px 0;font-weight:700;font-size:14px}
+.slot .cname{width:100%;font-size:14px;font-weight:600;margin-top:4px;color:#1c2430}
+.slot .cname.none{color:#a0a8b2;font-weight:400}
+.slot.act .k{color:#1e4f8a}
+.slot.act .in{border-color:#1e4f8a}
+.ic.del{background:#fff;border:1px solid #f0c0bc;color:#d92d20;font-size:18px}
+.ctags{width:100%;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.ctag{display:inline-flex;align-items:center;gap:4px;background:#fde8e8;color:#b42318;border-radius:16px;padding:5px 4px 5px 11px;font-size:14px}
+.ctag.ok{background:#e6f4ea;color:#1e7b34}
+.ctag button{width:24px;height:24px;border-radius:50%;font-size:16px;line-height:22px;color:inherit}
+.cb{width:24px;height:24px;border-radius:6px;border:2px solid #b8c2cc;display:inline-flex;align-items:center;justify-content:center;font-size:14px;color:#fff;flex:none}
+.cb.on{background:#1e4f8a;border-color:#1e4f8a}
+.empty{padding:40px 20px;text-align:center;color:#8a96a3;line-height:1.7;font-size:14px}
+</style>
+</head>
+<body>
+
+<!-- ============ LIST VIEW ============ -->
+<section class="view on" id="vList">
+  <div class="top">
+    <div class="tt" id="dateBtn"><div class="t" id="lTitle">현장검사</div><div class="s" id="lSub"></div></div>
+    <button class="tb" id="btnTarget">검사대상</button>
+  </div>
+  <div class="placebar"><span>📍</span><span class="pl" id="placeTxt">검사장소 미선택</span><button class="sbtn" id="btnPlace">변경</button></div>
+  <div class="cnt" id="cntBar"></div>
+  <div class="scroll" id="listScroll"><table class="lst"><thead><tr><th class="no">연번</th><th>HBL 번호</th></tr></thead><tbody id="listBody"></tbody></table></div>
+  <div class="bottom"><button class="b g" id="btnSettings">설정</button><button class="b o" id="btnExport">내보내기</button></div>
+</section>
+
+<!-- ============ DETAIL VIEW ============ -->
+<section class="view" id="vDetail">
+  <div class="top">
+    <button class="tb" id="btnPrev">◀</button>
+    <div class="tt" style="text-align:center"><div class="t" id="dTitle">연번</div><div class="s" id="dSub"></div></div>
+    <button class="tb" id="btnNext">▶</button>
+  </div>
+  <div class="scroll"><div class="form">
+    <div class="f"><div class="k">연번</div><div class="v"><span id="fSeq"></span><span class="auto">자동</span></div></div>
+    <div class="f"><div class="k">HBL 번호</div><div class="v">
+      <input class="in mono" id="fHbl" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="입력 · 🎤 · 바코드">
+      <button class="ic" id="btnHblCam" title="바코드 스캔" style="font-size:13px;font-weight:800;letter-spacing:-1px">|||||</button>
+      <button class="ic" id="btnHblPick" title="검사대상에서 선택">📋</button>
+      <div class="hint" id="hblHint"></div>
+    </div></div>
+    <div class="f"><div class="k">이상유무</div><div class="v"><span class="tag n" id="fAbn">-</span><span class="auto">코드로 자동</span></div></div>
+    <div id="codeSlots"></div>
+    <div class="f" style="min-height:0"><div class="k"></div><div class="v">
+      <div class="qc" id="quickCodes" style="margin-top:0"></div>
+      <button class="addcode" id="btnAddCode">＋ 검사결과 추가</button>
+    </div></div>
+    <div class="f"><div class="k">비고(메모)</div><div class="v">
+      <textarea class="in" id="fMemo" placeholder="직접 입력 또는 키보드 🎤 음성입력"></textarea>
+    </div></div>
+    <div class="f"><div class="k">검사자</div><div class="v"><span id="fInsp"></span><span class="auto">자동</span></div></div>
+    <div class="f"><div class="k">검사장소</div><div class="v"><button class="link" id="fPlace"></button><span class="auto" id="fRound"></span></div></div>
+    <div class="f" style="border:none"><div class="k">사진 <span id="fPhCnt"></span></div><div class="v"><div class="photos" id="fPhotos"></div></div></div>
+    <div style="text-align:right;padding-top:10px"><button class="sbtn" id="btnDelete" style="border-color:#d92d20;color:#d92d20">이 건 삭제</button></div>
+  </div></div>
+  <div class="bottom"><button class="b g" id="btnToList">리스트로</button><button class="b o" id="btnSave">저장</button><button class="b p" id="btnSaveNext">저장 후 다음</button></div>
+</section>
+
+<!-- ============ TARGET VIEW ============ -->
+<section class="view" id="vTarget">
+  <div class="top">
+    <button class="tb" id="btnTgtBack">◀ 리스트</button>
+    <div class="tt"><div class="t">검사대상 리스트</div><div class="s" id="tSub"></div></div>
+  </div>
+  <div class="cnt" id="tCnt"></div>
+  <div class="tabs" id="tTabs"><button data-t="todo" class="on">미검사</button><button data-t="done">검사완료</button><button data-t="all">전체</button><button data-t="out">대상외 검사</button></div>
+  <div class="scroll" id="tScroll"></div>
+  <div class="bottom"><button class="b g" id="btnTgtMore">관리</button><button class="b o" id="btnTgtType">직접 입력</button><button class="b p" id="btnTgtCam">📷 리스트 촬영</button></div>
+</section>
+
+<!-- ============ MODAL ============ -->
+<div class="mask" id="mask"><div class="sheet" id="sheet"></div></div>
+
+<!-- ============ CAMERA ============ -->
+<div class="cam" id="cam">
+  <video id="camVideo" playsinline muted autoplay></video>
+  <div class="flash" id="camFlash"></div>
+  <div class="ctop"><span class="t" id="camTitle"></span><button class="cbtn" id="camClose">닫기</button></div>
+  <div class="guide" id="camGuide"><div class="scanline" id="scanLine"></div></div>
+  <div class="ghint" id="camGhint"></div>
+  <div class="cbot">
+    <button class="cbtn" id="camAlt">사진 선택</button>
+    <button class="shut" id="camShut"></button>
+    <div id="camRight" style="min-width:76px;display:flex;justify-content:center"></div>
+  </div>
+  <div class="ocrres" id="ocrRes"></div>
+</div>
+
+<div class="viewer" id="viewer">
+  <div class="ctop" style="display:flex;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;color:#fff;gap:8px;align-items:center"><span id="vwName" style="flex:1" class="mono"></span><button class="cbtn" id="vwDel" style="border-color:#ff8a80;color:#ff8a80">삭제</button><button class="cbtn" id="vwClose">닫기</button></div>
+  <img id="vwImg" alt="">
+</div>
+
+<input type="file" id="fileCap" accept="image/*" capture="environment" hidden>
+<input type="file" id="fileGal" accept="image/*" multiple hidden>
+<div class="busy" id="busy"><div class="spin"></div><div id="busyTxt">처리 중…</div></div>
+<div class="toast" id="toast"></div>
+
+<script src="lib/jszip.min.js"></script>
+<script src="lib/xlsx.mini.min.js"></script>
+<script src="lib/tesseract.min.js"></script>
+<script src="lib/zxing.min.js"></script>
+<script>
+'use strict';
+/* ================= 기준 자료 ================= */
+const APP_VER = '1.3.2';
+const NORMAL_CODE = '00';
+const codesOf = r => Array.isArray(r.codes)? r.codes : (r.code? String(r.code).split(',').filter(Boolean) : []);
+const abnOf = cs => !cs.length? '' : (cs.length===1&&cs[0]===NORMAL_CODE? '이상없음' : '이상있음');
+// 우선순위 순서 (사용자 지정 23개 + 나머지 코드순)
+const CODES = [
+ ['00','이상없음'],['29','기타 요건확인'],['13','자가사용범위 초과(수량과다)'],['59','기타'],
+ ['11','합산과세 대상'],['34','지재권 감정의뢰(현장감정 포함)'],['12','가격심사 대상'],['15','수하인상이'],
+ ['24','약사법 대상'],['23','식품검역'],['35','전량 지재권 침해(즉시폐기)'],['32','지재권 침해(비침해품 혼합포함)'],
+ ['14','품명상이'],['44','도검류'],['21','동물검역'],['22','식물검역'],['51','수량상이'],['42','총포류'],
+ ['47','위조 신분증·증명서'],['53','적하목록 추가제출'],['43','모의총포류'],['52','금괴, 보석류'],
+ ['41','마약류 및 향정신성의약품'],
+ ['31','원산지표시 위반'],['33','외환거래법 위반(현금·수표)'],['39','기타법령 위반'],['45','음란물'],
+ ['46','위조 지폐'],['49','기타 사회안전위해물품'],['54','개인통관고유부호 도용의심'],['98','마약적발 통제배달']
+];
+const PRIORITY_N = 23;
+const QUICK = ['00','29','13','59','11'];
+const CODE_MAP = Object.fromEntries(CODES);
+const CODE_ALIAS = {'수량초과':'13','수량과다':'13','자가사용':'13','마약':'41','향정':'41','통제배달':'98','위조지폐':'46','합산':'11','가격':'12','약사법':'24','의약품':'24'};
+const PLACES = ['(주)디에이치엘코리아','페더럴익스프레스코리아','유나이티드파슬서비스컴패니','씨제이대한통운(주)','씨제이대한통운(주)3','(주)한진 특송물류센터','롯데글로벌로지스(주)2','(주)엘엑스판토스 특송물류센터','(주)허브넷로지스틱스','현대글로비스 특송통관장'];
+const PHOTO_W = 1280, JPEG_Q = 0.85;
+
+/* ================= 유틸 ================= */
+const $ = id => document.getElementById(id);
+const pad2 = n => String(n).padStart(2,'0');
+const todayStr = () => { const d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); };
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const normHbl = s => String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const hhmm = iso => { if(!iso) return ''; const d=new Date(iso); return pad2(d.getHours())+':'+pad2(d.getMinutes()); };
+function toast(t,ms=2000){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>e.classList.remove('on'),ms); }
+function busy(on,t){ $('busy').classList.toggle('on',!!on); if(t) $('busyTxt').textContent=t; }
+const LS = {
+  get(k,d){ try{ const v=localStorage.getItem('ia_'+k); return v==null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{ localStorage.setItem('ia_'+k,JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem('ia_'+k);}catch(e){} }
+};
+
+/* ================= IndexedDB ================= */
+let db;
+function openDB(){ return new Promise((res,rej)=>{
+  const r=indexedDB.open('inspectApp',1);
+  r.onupgradeneeded=()=>{ const d=r.result;
+    const rs=d.createObjectStore('records',{keyPath:'id',autoIncrement:true}); rs.createIndex('date','date');
+    const ps=d.createObjectStore('photos',{keyPath:'id',autoIncrement:true}); ps.createIndex('rec','rec');
+    const ts=d.createObjectStore('targets',{keyPath:'id',autoIncrement:true}); ts.createIndex('date','date');
+    d.createObjectStore('draftPhotos',{keyPath:'id',autoIncrement:true});
+  };
+  r.onsuccess=()=>{db=r.result;res();}; r.onerror=()=>rej(r.error);
+});}
+function tx(stores,mode,fn){ return new Promise((res,rej)=>{ const t=db.transaction(stores,mode); let out; t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); out=fn(t); });}
+function reqP(r){ return new Promise((res,rej)=>{ r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function getAll(store,index,key){ return tx([store],'readonly',t=>{ const s=t.objectStore(store); const r=index?s.index(index).getAll(key):s.getAll(); let v; r.onsuccess=()=>{v=r.result}; return {get v(){return v}}; }).then(o=>o.v); }
+async function recordsOf(date){ const a=await getAll('records','date',date); return a.sort((x,y)=>x.seq-y.seq); }
+async function photosOf(recId){ const a=await getAll('photos','rec',recId); return a.sort((x,y)=>x.idx-y.idx); }
+async function targetsOf(date){ const a=await getAll('targets','date',date); return a.sort((x,y)=>x.order-y.order); }
+
+/* ================= 상태 ================= */
+const S = {
+  date: todayStr(),
+  records: [],
+  targets: [],
+  photoCount: {},
+  cur: null,       // 편집중 draft
+  tgtTab: 'todo'
+};
+// 세션(회차): {date, round, place, last}
+function session(){ return LS.get('session',null); }
+function setSession(s){ LS.set('session',s); }
+function inspector(){ return LS.get('inspector',''); }
+
+/* ================= 화면 전환 ================= */
+function show(id){ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id)); }
+
+/* ================= 모달 ================= */
+let modalResolve=null;
+function openSheet(html,{center=false}={}){ const m=$('mask'); $('sheet').className='sheet'+(center?' center':''); m.classList.toggle('mid',center); $('sheet').innerHTML=html; m.classList.add('on'); }
+function closeSheet(v){ $('mask').classList.remove('on'); if(modalResolve){ const r=modalResolve; modalResolve=null; r(v); } }
+$('mask').addEventListener('click',e=>{ if(e.target.id==='mask') closeSheet(null); });
+function ask(msg,buttons){ // buttons: [{t,v,cls}]
+  return new Promise(res=>{
+    modalResolve=res;
+    openSheet(`<div class="msg">${esc(msg)}</div><div class="sf" style="flex-wrap:wrap">${buttons.map((b,i)=>`<button class="b ${b.cls||'g'}" data-i="${i}">${esc(b.t)}</button>`).join('')}</div>`,{center:true});
+    $('sheet').querySelectorAll('[data-i]').forEach(btn=>btn.onclick=()=>closeSheet(buttons[+btn.dataset.i].v));
+  });
+}
+const confirmBox=(msg,ok='확인',cls='p')=>ask(msg,[{t:'취소',v:false},{t:ok,v:true,cls}]);
+function promptBox(title,val='',ph=''){
+  return new Promise(res=>{
+    modalResolve=res;
+    openSheet(`<div class="sh">${esc(title)}</div><div style="padding:16px"><input class="in" id="pbIn" value="${esc(val)}" placeholder="${esc(ph)}"></div><div class="sf"><button class="b g" id="pbC">취소</button><button class="b p" id="pbO">확인</button></div>`,{center:true});
+    const i=$('pbIn'); setTimeout(()=>i.focus(),50);
+    $('pbC').onclick=()=>closeSheet(null); $('pbO').onclick=()=>closeSheet(i.value.trim());
+    i.onkeydown=e=>{ if(e.key==='Enter') closeSheet(i.value.trim()); };
+  });
+}
+function pickPlace(title,current){
+  return new Promise(res=>{
+    modalResolve=res;
+    openSheet(`<div class="sh">${esc(title)}<button class="x" id="ppX">×</button></div><div class="sb">${PLACES.map((p,i)=>`<button class="it ${p===current?'sel':''}" data-i="${i}"><span class="c">${i+1}</span>${esc(p)}</button>`).join('')}</div>`);
+    $('ppX').onclick=()=>closeSheet(null);
+    $('sheet').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>closeSheet(PLACES[+b.dataset.i]));
+  });
+}
+
+/* ================= 리스트 화면 ================= */
+async function loadDay(){
+  S.records = await recordsOf(S.date);
+  S.targets = await targetsOf(S.date);
+  S.photoCount = {};
+  const all = await tx(['photos'],'readonly',t=>{ const r=t.objectStore('photos').openCursor(); const c={}; r.onsuccess=()=>{ const cur=r.result; if(cur){ c[cur.value.rec]=(c[cur.value.rec]||0)+1; cur.continue(); } }; return c; });
+  S.photoCount = all;
+}
+function compare(){
+  const recSet = new Set(S.records.map(r=>normHbl(r.hbl)).filter(Boolean));
+  const tgtSet = new Set(S.targets.map(t=>t.hbl));
+  const todo = S.targets.filter(t=>!recSet.has(t.hbl));
+  const done = S.targets.filter(t=>recSet.has(t.hbl));
+  const out = S.records.filter(r=>normHbl(r.hbl) && !tgtSet.has(normHbl(r.hbl)));
+  return {todo,done,out};
+}
+function renderList(){
+  const isToday = S.date===todayStr();
+  $('lTitle').textContent = '현장검사 '+S.date+(isToday?'':' (지난 날짜)');
+  $('lSub').textContent = '검사자 '+(inspector()||'-')+' · 날짜 누르면 변경';
+  const ss=session();
+  if(ss && ss.date===todayStr() && ss.place){ $('placeTxt').innerHTML='현재 검사장소 <b>'+esc(ss.place)+'</b> ('+ss.round+'회차)'; }
+  else $('placeTxt').textContent='검사장소 미선택 (새 건 입력 시 선택)';
+  const n=S.records.length, ok=S.records.filter(r=>abnOf(codesOf(r))==='이상없음').length, bad=S.records.filter(r=>abnOf(codesOf(r))==='이상있음').length;
+  let h=`<span class="chip">전체 ${n}</span><span class="chip g">이상없음 ${ok}</span><span class="chip r">이상있음 ${bad}</span>`;
+  if(S.targets.length){ const c=compare(); h+=`<span class="chip t" id="chipTodo">미검사 ${c.todo.length}/${S.targets.length} ›</span>`; }
+  $('cntBar').innerHTML=h;
+  const ct=$('chipTodo'); if(ct) ct.onclick=()=>openTargets('todo');
+  const body=$('listBody');
+  body.innerHTML = S.records.map(r=>{
+    const ab=abnOf(codesOf(r)); const cls = !ab?'':(ab==='이상없음'?'g':'r');
+    const pc = S.photoCount[r.id]?`<span class="pc">📷${S.photoCount[r.id]}</span>`:'';
+    return `<tr data-id="${r.id}"><td class="no">${r.seq}</td><td class="h"><span class="dot ${cls}"></span>${r.hbl?`<span class="mono">${esc(r.hbl)}</span>`:'<span class="nohbl">(HBL 미입력)</span>'}${pc}</td></tr>`;
+  }).join('') + `<tr class="new" id="rowNew"><td class="no">${n+1}</td><td class="h">＋ 눌러서 새 건 입력</td></tr>`;
+  body.querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>openRecord(+tr.dataset.id));
+  $('rowNew').onclick=()=>newRecord();
+}
+async function refreshList(scrollEnd){ await loadDay(); renderList(); if(scrollEnd){ const s=$('listScroll'); s.scrollTop=s.scrollHeight; } }
+
+$('dateBtn').onclick=async()=>{
+  const all=await getAll('records'); const cnt={}; all.forEach(r=>cnt[r.date]=(cnt[r.date]||0)+1);
+  const tg=await getAll('targets'); tg.forEach(t=>{ if(!(t.date in cnt)) cnt[t.date]=0; });
+  const t=todayStr(); if(!(t in cnt)) cnt[t]=0;
+  const dates=Object.keys(cnt).sort().reverse();
+  const v=await new Promise(res=>{ modalResolve=res;
+    openSheet(`<div class="sh">날짜 선택<button class="x" id="dsX">×</button></div><div class="sb">${dates.map(d=>`<button class="it ${d===S.date?'sel':''}" data-d="${d}">${d}${d===t?' (오늘)':''}<span class="r">${cnt[d]}건</span></button>`).join('')}</div>`);
+    $('dsX').onclick=()=>closeSheet(null);
+    $('sheet').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>closeSheet(b.dataset.d));
+  });
+  if(v){ S.date=v; await refreshList(); }
+};
+$('btnPlace').onclick=async()=>{ await changePlace(); renderList(); };
+
+async function changePlace(forceNew){
+  const ss=session(); const t=todayStr();
+  const sameDay = ss && ss.date===t;
+  const p=await pickPlace(sameDay?`검사장소 선택 (${ss.round+1}회차 시작)`:'검사장소 선택 (1회차)', sameDay?ss.place:null);
+  if(!p) return false;
+  let round = sameDay? ss.round+1 : 1;
+  // 현재 회차에 입력된 건이 없으면 회차를 올리지 않고 장소만 교체
+  if(sameDay && !forceNew){ const used=(await recordsOf(t)).some(r=>r.round===ss.round); if(!used) round=ss.round; }
+  setSession({date:t,round,place:p,last:Date.now()});
+  toast(`${round}회차 · ${p}`);
+  return true;
+}
+async function ensureSession(){
+  const ss=session(); const t=todayStr();
+  if(!ss || ss.date!==t || !ss.place){ return await changePlace(true); }
+  const gapH = (Date.now()-(ss.last||0))/3600000;
+  const limit = LS.get('roundGapH',2);
+  if(limit>0 && gapH>=limit){
+    const v=await ask(`마지막 입력 후 ${Math.floor(gapH)}시간이 지났습니다.\n새 검사회차를 시작할까요?\n(현재: ${ss.round}회차 · ${ss.place})`,[{t:'같은 회차 계속',v:'same'},{t:'새 회차 시작',v:'new',cls:'p'}]);
+    if(v==='new') return await changePlace(true);
+    if(v===null) return false;
+  }
+  return true;
+}
+
+/* ================= 건별 화면 ================= */
+function blankDraft(){
+  const ss=session();
+  return {id:null,date:S.date,seq:S.records.length+1,hbl:'',codes:[''],memo:'',inspector:inspector(),place:ss?ss.place:'',round:ss?ss.round:1,time:null,photos:[],orig:null};
+}
+async function newRecord(prefHbl){
+  if(S.date!==todayStr()){
+    const ok=await confirmBox(`지난 날짜(${S.date})에 새 건을 추가합니다. 계속할까요?`,'계속'); if(!ok) return;
+  } else { if(!await ensureSession()) return; }
+  S.cur=blankDraft();
+  if(prefHbl) S.cur.hbl=prefHbl;
+  S.cur.orig=snap(S.cur);
+  await clearDraftPhotos();
+  fillDetail(); show('vDetail'); saveDraftLS();
+  if(!prefHbl) setTimeout(()=>$('fHbl').focus(),150);
+}
+async function openRecord(id){
+  const r=S.records.find(x=>x.id===id); if(!r) return;
+  const ph=await photosOf(id);
+  S.cur={...r,codes:codesOf(r).length?codesOf(r).slice():[''],photos:ph.map(p=>({blob:p.blob,url:null})),orig:null};
+  S.cur.orig=snap(S.cur);
+  await clearDraftPhotos();
+  fillDetail(); show('vDetail');
+}
+function snap(c){ return JSON.stringify([c.hbl,filled(c.codes).join(','),c.memo,c.place,c.photos.length,c.photos.map(p=>p.blob&&p.blob.size)]); }
+function readForm(){ const c=S.cur; c.hbl=$('fHbl').value.trim().toUpperCase().replace(/\s+/g,''); c.memo=$('fMemo').value; }
+function isDirty(){ readForm(); return snap(S.cur)!==S.cur.orig; }
+function fillDetail(){
+  const c=S.cur;
+  $('dTitle').textContent='연번 '+c.seq+(c.id?'':' (새 건)');
+  $('dSub').textContent=c.date+(c.time?' · '+hhmm(c.time):'');
+  $('fSeq').textContent=c.seq;
+  $('fHbl').value=c.hbl;
+  $('fMemo').value=c.memo;
+  $('fInsp').textContent=c.inspector||'(설정에서 입력)';
+  $('fPlace').textContent=c.place||'선택';
+  $('fRound').textContent=c.round?c.round+'회차':'';
+  actSlot=0;
+  $('btnDelete').style.display=c.id?'':'none';
+  phSel=null;
+  const idx=S.records.findIndex(r=>r.id===c.id);
+  $('btnPrev').disabled = c.id? idx<=0 : S.records.length===0;
+  $('btnNext').disabled = !c.id || idx>=S.records.length-1;
+  renderCode(); renderPhotos(); hblCheck();
+}
+let actSlot=0, slotRendering=false;
+const filled = cs => cs.filter(Boolean);
+function renderCode(){
+  const c=S.cur; if(!c.codes.length) c.codes=[''];
+  if(actSlot>=c.codes.length) actSlot=c.codes.length-1;
+  const a=$('fAbn'); const ab=abnOf(filled(c.codes));
+  a.className='tag '+(!ab?'n':ab==='이상없음'?'g':'r'); a.textContent=ab||'-';
+  const many=c.codes.length>1;
+  slotRendering=true; try{ $('codeSlots').innerHTML=c.codes.map((k,i)=>`<div class="f slot ${i===actSlot&&many?'act':''}"><div class="k">검사결과${many||i?' '+(i+1):''}</div><div class="v">
+      <input class="in" data-slot="${i}" value="${esc(k)}" autocomplete="off" placeholder="번호·이름 또는 🎤">
+      <button class="ic" data-list="${i}" title="목록">☰</button>${many?`<button class="ic del" data-del="${i}" title="삭제">×</button>`:''}
+      <div class="cname ${k?'':'none'}">${k?esc(CODE_MAP[k]):'코드를 선택하면 코드명 자동 입력'}</div>
+      <div class="sugg" data-sg="${i}"></div></div></div>`).join(''); } finally{ slotRendering=false; }
+  const box=$('codeSlots');
+  box.querySelectorAll('input[data-slot]').forEach(inp=>{ const i=+inp.dataset.slot;
+    inp.onfocus=()=>{ if(actSlot!==i){ actSlot=i; box.querySelectorAll('.slot').forEach((el,j)=>el.classList.toggle('act',j===i&&S.cur.codes.length>1)); } };
+    inp.oninput=()=>slotInput(i,false); inp.onchange=()=>slotInput(i,true);
+    inp.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); slotInput(i,true); } };
+    inp.onblur=()=>setTimeout(()=>{ const c=S.cur; if(c&&document.activeElement!==inp&&c.codes[i]!==undefined&&inp.isConnected) inp.value=c.codes[i]; },250);
+  });
+  box.querySelectorAll('[data-list]').forEach(bt=>bt.onclick=()=>pickCodeFor(+bt.dataset.list));
+  box.querySelectorAll('[data-del]').forEach(bt=>bt.onclick=()=>{ S.cur.codes.splice(+bt.dataset.del,1); renderCode(); saveDraftLS(); });
+  const cs=filled(c.codes);
+  $('quickCodes').innerHTML = QUICK.map(k=>`<button class="${cs.includes(k)?'on':''}" data-k="${k}">${k} ${esc(CODE_MAP[k].replace(/\(.*\)/,''))}</button>`).join('');
+  $('quickCodes').querySelectorAll('button').forEach(b=>b.onclick=()=>quickCode(b.dataset.k));
+}
+// 칸 i에 코드 k 넣기 (00 이상없음은 단독)
+function setSlot(i,k){
+  const c=S.cur;
+  if(k && c.codes.some((x,j)=>j!==i&&x===k)){ toast(k+'은(는) 이미 입력되어 있습니다'); renderCode(); return; }
+  if(k===NORMAL_CODE){ if(filled(c.codes).some(x=>x!==NORMAL_CODE)) toast('00 이상없음은 단독 코드라 다른 결과를 지웠습니다',2500); c.codes=[NORMAL_CODE]; actSlot=0; }
+  else { c.codes[i]=k; if(k&&c.codes.includes(NORMAL_CODE)){ c.codes=c.codes.filter(x=>x!==NORMAL_CODE); if(!c.codes.length) c.codes=['']; actSlot=Math.max(0,c.codes.indexOf(k)); } }
+  renderCode(); saveDraftLS();
+}
+function quickCode(k){
+  const c=S.cur; const at=c.codes.indexOf(k);
+  if(at>=0){ c.codes.splice(at,1); renderCode(); saveDraftLS(); return; } // 다시 누르면 해제
+  let i = !c.codes[actSlot]? actSlot : c.codes.indexOf('');
+  if(i<0){ c.codes.push(''); i=c.codes.length-1; }
+  actSlot=i; setSlot(i,k);
+}
+$('btnAddCode').onclick=()=>{ const c=S.cur; let i=c.codes.indexOf(''); if(i<0){ c.codes.push(''); i=c.codes.length-1; } actSlot=i; renderCode(); const inp=document.querySelector(`#codeSlots input[data-slot="${i}"]`); if(inp) inp.focus(); };
+/* --- 코드 해석 (숫자·한글 숫자·코드명) --- */
+const KN={'영':0,'공':0,'빵':0,'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'륙':6,'칠':7,'팔':8,'구':9};
+function parseKoreanNum(s){
+  if(!/^[영공빵일이삼사오육륙칠팔구십]+$/.test(s)) return null;
+  if(s.includes('십')){ const [a,b]=s.split('십'); const t=a?KN[a]:1; const o=b?KN[b]:0; if(t===undefined||o===undefined||a.length>1||b.length>1) return null; return pad2(t*10+o); }
+  if(s.length===2) return ''+KN[s[0]]+KN[s[1]];
+  if(s.length===1) return pad2(KN[s]);
+  return null;
+}
+function resolveCode(raw){
+  let s=String(raw||'').replace(/[\s.,!?·]/g,'').replace(/(번|코드|번코드)$/,'').replace(/^코드/,'');
+  if(!s) return {code:null,list:[]};
+  const dg=s.match(/^\d{1,2}$/);
+  if(dg){ const k=pad2(+dg[0]); return CODE_MAP[k]?{code:k}:{code:null,list:[]}; }
+  const kn=parseKoreanNum(s); if(kn && CODE_MAP[kn]) return {code:kn};
+  const n=t=>t.replace(/[\s()·,]/g,'');
+  for(const [a,k] of Object.entries(CODE_ALIAS)) if(s.includes(a)) { if(s===a) return {code:k}; }
+  const exact=CODES.find(([k,v])=>n(v)===s||n(v.replace(/\(.*\)/,''))===s); if(exact) return {code:exact[0]};
+  const list=CODES.filter(([k,v])=>n(v).includes(s)||s.includes(n(v.replace(/\(.*\)/,'')))).map(x=>x[0]);
+  for(const [a,k] of Object.entries(CODE_ALIAS)) if(s.includes(a)&&!list.includes(k)) list.unshift(k);
+  if(list.length===1) return {code:list[0]};
+  return {code:null,list};
+}
+function slotInput(i,final){
+  if(slotRendering) return;
+  const inp=document.querySelector(`#codeSlots input[data-slot="${i}"]`); const v=inp?inp.value:''; const sg=document.querySelector(`#codeSlots [data-sg="${i}"]`);
+  if(!v.trim()){ sg.innerHTML=''; if(final&&S.cur.codes[i]){ S.cur.codes[i]=''; renderCode(); saveDraftLS(); } return; }
+  if(CODE_MAP[v.trim()]&&v.trim()===S.cur.codes[i]){ sg.innerHTML=''; return; }
+  // 여러 개 한 번에 (예: "13 24", "십삼 이십사", "13하고 24") → 다음 칸들에 나눠 입력
+  const toks=v.split(/[\s,·/]+|하고|그리고|랑|및/).map(t=>t.trim()).filter(Boolean);
+  if(toks.length>=2){ const rs=toks.map(t=>resolveCode(t).code); if(rs.every(Boolean)){
+      const go=()=>{ const c=S.cur; c.codes[i]=''; rs.forEach((k,n)=>{ if(c.codes.includes(k)) return; let j=n===0?i:c.codes.indexOf(''); if(j<0){ c.codes.push(''); j=c.codes.length-1; } if(k===NORMAL_CODE) return; c.codes[j]=k; });
+        c.codes=c.codes.filter((x,j)=>x||j===0); if(!c.codes.length) c.codes=['']; renderCode(); saveDraftLS(); toast(rs.join(', ')+' 입력'); };
+      if(final) go(); else { sg.innerHTML=`<button>→ ${rs.join(', ')} 나눠서 입력</button>`; sg.firstChild.onclick=go; } return; } }
+  const r=resolveCode(v);
+  if(r.code){ if(final||/^\d{2}$/.test(v.trim())){ sg.innerHTML=''; setSlot(i,r.code); } else { sg.innerHTML=`<button data-k="${r.code}">→ ${r.code} ${esc(CODE_MAP[r.code])}</button>`; } }
+  else if(r.list&&r.list.length){ sg.innerHTML=r.list.slice(0,6).map(k=>`<button data-k="${k}">→ ${k} ${esc(CODE_MAP[k])}</button>`).join(''); }
+  else sg.innerHTML=`<div class="hint">일치하는 코드 없음 — ☰ 목록에서 선택</div>`;
+  sg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ sg.innerHTML=''; setSlot(i,b.dataset.k); });
+}
+async function pickCodeFor(i){
+  actSlot=i; const cur=S.cur.codes[i];
+  const v=await new Promise(res=>{ modalResolve=res;
+    const row=([k,v])=>{ const other=S.cur.codes.some((x,j)=>j!==i&&x===k); return `<button class="it ${cur===k?'sel':''}" data-k="${k}" ${other?'style="opacity:.4"':''}><span class="c">${k}</span><span style="flex:1">${esc(v)}</span>${other?'<span class="r">입력됨</span>':''}</button>`; };
+    openSheet(`<div class="sh">검사결과${S.cur.codes.length>1?' '+(i+1):''} 코드 선택<button class="x" id="clX">×</button></div>
+      <div class="search"><input class="in" id="clQ" placeholder="번호 또는 이름 검색 (🎤 가능)"></div><div class="sb" id="clBody"></div>`);
+    const draw=q=>{ const n=t=>t.replace(/[\s()·,]/g,''); const qq=n(q||'');
+      let list=CODES; if(qq){ const r=resolveCode(q); list=CODES.filter(([k,v])=>k.startsWith(qq)||n(v).includes(qq)||(r.code===k)||(r.list||[]).includes(k)); }
+      $('clBody').innerHTML = qq? list.map(row).join('')||'<div class="empty">결과 없음</div>' :
+        `<div class="sec">자주 쓰는 순서</div>${CODES.slice(0,PRIORITY_N).map(row).join('')}<div class="sec">기타 코드</div>${CODES.slice(PRIORITY_N).map(row).join('')}`;
+      $('clBody').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>closeSheet(b.dataset.k)); };
+    draw(''); $('clQ').oninput=e=>draw(e.target.value); $('clX').onclick=()=>closeSheet(null);
+  });
+  if(v) setSlot(i,v);
+}
+
+/* --- HBL --- */
+function hblCheck(){
+  const h=normHbl($('fHbl').value); const el=$('hblHint');
+  if(!h){ el.textContent=''; return; }
+  const dup=S.records.find(r=>r.id!==S.cur.id && normHbl(r.hbl)===h);
+  let t='';
+  if(dup) t+=`⚠ 연번 ${dup.seq}에 같은 HBL이 있습니다. `;
+  if(S.targets.length){ t+= S.targets.some(x=>x.hbl===h)?'✓ 검사대상 리스트에 있음':'· 검사대상 리스트에 없음'; }
+  el.textContent=t; el.style.color=dup?'#b42318':'#8a96a3';
+}
+$('fHbl').addEventListener('input',()=>{ hblCheck(); saveDraftLS(); });
+$('fHbl').addEventListener('blur',()=>{ $('fHbl').value=$('fHbl').value.toUpperCase().replace(/\s+/g,''); hblCheck(); });
+$('fMemo').addEventListener('input',saveDraftLS);
+$('btnHblCam').onclick=()=>{ unlockAudio(); openCam('hbl'); };
+$('btnHblPick').onclick=async()=>{
+  if(!S.targets.length){ toast('검사대상 리스트가 없습니다'); return; }
+  const c=compare();
+  const v=await new Promise(res=>{ modalResolve=res;
+    openSheet(`<div class="sh">미검사 대상에서 선택 (${c.todo.length})<button class="x" id="tpX">×</button></div><div class="search"><input class="in mono" id="tpQ" placeholder="끝자리 등으로 검색" inputmode="text"></div><div class="sb" id="tpB"></div>`);
+    const draw=q=>{ const qq=normHbl(q); const l=c.todo.filter(t=>!qq||t.hbl.includes(qq));
+      $('tpB').innerHTML=l.map(t=>`<button class="it mono" data-h="${t.hbl}">${t.hbl}</button>`).join('')||'<div class="empty">없음</div>';
+      $('tpB').querySelectorAll('[data-h]').forEach(b=>b.onclick=()=>closeSheet(b.dataset.h)); };
+    draw(''); $('tpQ').oninput=e=>draw(e.target.value); $('tpX').onclick=()=>closeSheet(null);
+  });
+  if(v){ $('fHbl').value=v; hblCheck(); saveDraftLS(); }
+};
+$('fPlace').onclick=async()=>{ const p=await pickPlace('이 건의 검사장소',S.cur.place); if(p){ S.cur.place=p; $('fPlace').textContent=p; saveDraftLS(); } };
+
+/* --- 사진 --- */
+function photoName(hbl,seq,i){ return (normHbl(hbl)||('연번'+seq))+'-'+pad2(i+1)+'.jpg'; }
+let phSel=null; // null=일반, Set=선택모드
+function renderPhotos(){
+  const c=S.cur; const box=$('fPhotos');
+  c.photos.forEach(p=>{ if(!p.url) p.url=URL.createObjectURL(p.blob); });
+  const sm=!!phSel;
+  box.innerHTML = c.photos.map((p,i)=>`<div class="ph ${sm?'selm':''} ${sm&&phSel.has(i)?'chk':''}" data-i="${i}" style="background-image:url(${p.url})">${sm?`<div class="ck">${phSel.has(i)?'✓':''}</div>`:''}<span>-${pad2(i+1)}</span></div>`).join('')
+    + (sm?'':`<button class="ph add" id="phAdd">＋</button>`)
+    + (sm?`<div class="selbar"><span class="n">${phSel.size}장 선택</span><button id="phAll">${phSel.size===c.photos.length?'선택해제':'전체선택'}</button><button class="del" id="phDel" ${phSel.size?'':'disabled'}>삭제</button><button id="phCancel">취소</button></div>`:(c.photos.length?'<div class="hint">사진을 길게 누르면 여러 장 선택·삭제</div>':''));
+  $('fPhCnt').textContent = c.photos.length?`(${c.photos.length})`:'';
+  box.querySelectorAll('[data-i]').forEach(d=>{
+    const i=+d.dataset.i; let t=null, longed=false, sx=0, sy=0;
+    d.addEventListener('pointerdown',e=>{ longed=false; sx=e.clientX; sy=e.clientY; t=setTimeout(()=>{ longed=true; if(!phSel){ phSel=new Set([i]); if(navigator.vibrate) navigator.vibrate(30); renderPhotos(); } },500); });
+    d.addEventListener('pointermove',e=>{ if(t&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10)){ clearTimeout(t); t=null; } });
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>d.addEventListener(ev,()=>{ clearTimeout(t); t=null; }));
+    d.addEventListener('contextmenu',e=>e.preventDefault());
+    d.addEventListener('click',()=>{ if(longed){ longed=false; return; }
+      if(phSel){ phSel.has(i)?phSel.delete(i):phSel.add(i); renderPhotos(); } else openViewer(i); });
+  });
+  if(sm){
+    $('phAll').onclick=()=>{ phSel = phSel.size===c.photos.length? new Set() : new Set(c.photos.map((_,i)=>i)); renderPhotos(); };
+    $('phCancel').onclick=()=>{ phSel=null; renderPhotos(); };
+    $('phDel').onclick=async()=>{ const n=phSel.size; if(!n) return; if(!await confirmBox(`선택한 사진 ${n}장을 삭제할까요?\n(남은 사진 번호는 -01부터 다시 매겨집니다)`,'삭제','d')) return;
+      c.photos=c.photos.filter((p,i)=>!phSel.has(i)); phSel=null; renderPhotos(); syncDraftPhotos(); toast(n+'장 삭제 (저장을 눌러야 반영됩니다)',2500); };
+  } else $('phAdd').onclick=()=>openCam('photo');
+}
+function openViewer(i){
+  const c=S.cur; const p=c.photos[i]; $('vwImg').src=p.url; readForm();
+  $('vwName').textContent=photoName(c.hbl,c.seq,i); $('viewer').classList.add('on');
+  $('vwClose').onclick=()=>$('viewer').classList.remove('on');
+  $('vwDel').onclick=async()=>{ if(!await confirmBox('이 사진을 삭제할까요?','삭제','d')) return; c.photos.splice(i,1); $('viewer').classList.remove('on'); renderPhotos(); syncDraftPhotos(); };
+}
+async function resizeToJpeg(src){ // src: Blob|canvas
+  let bmp,w,h;
+  if(src instanceof HTMLCanvasElement){ bmp=src; w=src.width; h=src.height; }
+  else { bmp=await loadImage(src); w=bmp.naturalWidth||bmp.width; h=bmp.naturalHeight||bmp.height; }
+  const sc=w>PHOTO_W?PHOTO_W/w:1; const cw=Math.round(w*sc), ch=Math.round(h*sc);
+  const cv=document.createElement('canvas'); cv.width=cw; cv.height=ch; cv.getContext('2d').drawImage(bmp,0,0,cw,ch);
+  return await new Promise(r=>cv.toBlob(r,'image/jpeg',JPEG_Q));
+}
+function loadImage(blob){ return new Promise((res,rej)=>{ const u=URL.createObjectURL(blob); const im=new Image(); im.onload=()=>{res(im); setTimeout(()=>URL.revokeObjectURL(u),1000);}; im.onerror=rej; im.src=u; }); }
+async function addPhotoBlob(b){ S.cur.photos.push({blob:b,url:null}); renderPhotos(); syncDraftPhotos(); }
+
+/* --- 임시저장 (앱이 꺼져도 복구) --- */
+function saveDraftLS(){ if(!S.cur) return; readForm(); const c=S.cur; LS.set('draft',{id:c.id,date:c.date,seq:c.seq,hbl:c.hbl,codes:filled(c.codes),memo:c.memo,inspector:c.inspector,place:c.place,round:c.round,time:c.time}); }
+async function syncDraftPhotos(){ saveDraftLS(); await tx(['draftPhotos'],'readwrite',t=>{ const s=t.objectStore('draftPhotos'); s.clear(); S.cur.photos.forEach((p,i)=>s.add({idx:i,blob:p.blob})); }); LS.set('draftHasPhotos',true); }
+async function clearDraftPhotos(){ LS.del('draftHasPhotos'); await tx(['draftPhotos'],'readwrite',t=>t.objectStore('draftPhotos').clear()); }
+async function clearDraft(){ LS.del('draft'); await clearDraftPhotos(); }
+
+/* --- 저장 --- */
+async function saveCurrent(){
+  readForm(); const c=S.cur;
+  if(!c.hbl){ toast('HBL 번호를 입력하세요'); $('fHbl').focus(); return false; }
+  const dup=S.records.find(r=>r.id!==c.id && normHbl(r.hbl)===normHbl(c.hbl));
+  if(dup){ const v=await ask(`같은 HBL이 연번 ${dup.seq}에 이미 있습니다.`,[{t:'취소',v:null},{t:'그 건 보기',v:'go'},{t:'그래도 저장',v:'save',cls:'p'}]);
+    if(v==='go'){ await clearDraft(); await openRecord(dup.id); return false; } if(v!=='save') return false; }
+  c.codes=filled(c.codes); if(!c.codes.length) c.codes=[''];
+  if(!filled(c.codes).length){ if(!await confirmBox('검사결과코드가 비어 있습니다. 그대로 저장할까요?','저장')) return false; }
+  const rec={date:c.date,seq:c.seq,hbl:c.hbl,codes:filled(c.codes),code:filled(c.codes).join(','),memo:c.memo,inspector:c.inspector,place:c.place,round:c.round,time:c.time||new Date().toISOString(),updated:new Date().toISOString()};
+  if(c.id) rec.id=c.id;
+  let id;
+  await tx(['records','photos'],'readwrite',t=>{
+    const rs=t.objectStore('records'), ps=t.objectStore('photos');
+    const r=rs.put(rec); r.onsuccess=()=>{ id=r.result;
+      const ix=ps.index('rec').openCursor(IDBKeyRange.only(id));
+      ix.onsuccess=()=>{ const cur=ix.result; if(cur){ cur.delete(); cur.continue(); } else { c.photos.forEach((p,i)=>ps.add({rec:id,idx:i,blob:p.blob})); } };
+    };
+  });
+  c.id=id; c.time=rec.time;
+  const ss=session(); if(ss && ss.date===todayStr()){ ss.last=Date.now(); setSession(ss); }
+  await clearDraft();
+  await loadDay();
+  c.orig=snap(c);
+  toast('저장했습니다');
+  return true;
+}
+$('btnSave').onclick=async()=>{ if(await saveCurrent()) fillDetail(); };
+$('btnSaveNext').onclick=async()=>{ if(!await saveCurrent()) return; await newRecord(); };
+async function leaveCheck(){
+  if(!isDirty()) { await clearDraft(); return true; }
+  const v=await ask('저장하지 않은 내용이 있습니다.',[{t:'취소',v:null},{t:'버리기',v:'drop',cls:'d'},{t:'저장',v:'save',cls:'p'}]);
+  if(v==='save') return await saveCurrent();
+  if(v==='drop'){ await clearDraft(); return true; }
+  return false;
+}
+$('btnToList').onclick=async()=>{ if(!await leaveCheck()) return; S.cur=null; await refreshList(true); show('vList'); };
+$('btnPrev').onclick=async()=>{ if(!await leaveCheck()) return; const idx=S.cur.id?S.records.findIndex(r=>r.id===S.cur.id):S.records.length; if(idx>0) openRecord(S.records[idx-1].id); };
+$('btnNext').onclick=async()=>{ if(!await leaveCheck()) return; const idx=S.records.findIndex(r=>r.id===S.cur.id); if(idx<S.records.length-1) openRecord(S.records[idx+1].id); };
+$('btnDelete').onclick=async()=>{
+  if(!await confirmBox(`연번 ${S.cur.seq} (${S.cur.hbl||'HBL 없음'})을 삭제할까요?\n사진도 함께 삭제되고 연번은 다시 매겨집니다.`,'삭제','d')) return;
+  const id=S.cur.id;
+  await tx(['records','photos'],'readwrite',t=>{ t.objectStore('records').delete(id); const ix=t.objectStore('photos').index('rec').openCursor(IDBKeyRange.only(id)); ix.onsuccess=()=>{const c=ix.result; if(c){c.delete();c.continue();}}; });
+  await renumber(S.cur.date); await clearDraft(); S.cur=null; await refreshList(); show('vList'); toast('삭제했습니다');
+};
+async function renumber(date){ const rs=await recordsOf(date); await tx(['records'],'readwrite',t=>{ const s=t.objectStore('records'); rs.forEach((r,i)=>{ if(r.seq!==i+1){ r.seq=i+1; s.put(r);} }); }); }
+
+/* ================= 카메라 ================= */
+let camStream=null, camMode=null, ocrWorker=null, ocrReady=null;
+async function startStream(){
+  stopStream();
+  const tries=[{video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false},{video:true,audio:false}];
+  for(const c of tries){ try{ camStream=await navigator.mediaDevices.getUserMedia(c); break; }catch(e){ camStream=null; } }
+  if(!camStream) return false;
+  const v=$('camVideo'); v.srcObject=camStream; try{ await v.play(); }catch(e){}
+  return true;
+}
+function stopStream(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } $('camVideo').srcObject=null; }
+async function openCam(mode){
+  camMode=mode; const cam=$('cam'); $('ocrRes').classList.remove('on');
+  const isHbl=mode==='hbl', isList=mode==='list';
+  $('camTitle').textContent = isHbl?'HBL 바코드 스캔':isList?'검사대상 리스트 촬영':'물품 사진 촬영 (여러 장 가능)';
+  $('camGuide').style.display = isHbl?'':'none';
+  $('camGhint').style.display = isHbl?'':'none';
+  $('camAlt').textContent = isList?'갤러리':'사진 선택';
+  $('camRight').innerHTML = mode==='photo'?`<div class="thumb" id="camThumb"><b id="camN">0</b></div>`: isList?`<button class="cbtn" id="camNative">기본카메라</button>`:`<div style="color:#fff;font-size:11px;text-align:center;line-height:1.3">셔터 =<br>숫자 인식</div>`;
+  $('camGhint').textContent='바코드를 상자 안에 맞추면 자동 인식';
+  $('camShut').style.borderColor = isHbl?'#39d98a':'';
+  if(mode==='photo') updThumb();
+  if(isList){ $('camNative').onclick=()=>{ $('fileCap').onchange=e=>onListFiles(e.target.files); $('fileCap').value=''; $('fileCap').click(); }; }
+  cam.classList.add('on');
+  if(isList) ensureOcr();
+  const ok=await startStream();
+  if(ok&&isHbl){ scanPaused=false; setTimeout(scanLoop,500); }
+  if(!ok){ toast('카메라를 열 수 없어 기본 카메라를 사용합니다',2500); closeCam(); nativeCapture(mode); }
+}
+function closeCam(){ scanPaused=true; clearTimeout(scanTimer); stopStream(); $('cam').classList.remove('on'); $('ocrRes').classList.remove('on'); if(camMode==='photo'&&S.cur) renderPhotos(); }
+$('camClose').onclick=closeCam;
+function updThumb(){ const n=S.cur?S.cur.photos.length:0; const e=$('camN'); if(!e) return; e.textContent=n; const last=n?S.cur.photos[n-1]:null; const th=$('camThumb'); if(last){ if(!last.url) last.url=URL.createObjectURL(last.blob); th.style.backgroundImage=`url(${last.url})`; } th.onclick=()=>closeCam(); }
+function nativeCapture(mode){ const f=$('fileCap'); f.value=''; f.onchange=e=>handleFiles(mode,e.target.files); f.click(); }
+$('camAlt').onclick=()=>{ const f=$('fileGal'); f.value=''; f.multiple = camMode!=='hbl'; f.onchange=e=>handleFiles(camMode,e.target.files); f.click(); };
+async function handleFiles(mode,files){
+  if(!files||!files.length) return;
+  if(mode==='photo'){ busy(true,'사진 저장 중…'); for(const f of files){ await addPhotoBlob(await resizeToJpeg(f)); } busy(false); if($('cam').classList.contains('on')) updThumb(); else renderPhotos(); toast(files.length+'장 추가'); }
+  else if(mode==='hbl'){ const im=await loadImage(files[0]); const cv=document.createElement('canvas'); cv.width=im.naturalWidth; cv.height=im.naturalHeight; cv.getContext('2d').drawImage(im,0,0);
+    scanPaused=true; const codes=await detectBarcodes(cv); if(codes.length) showBarcodes(codes); else { toast('바코드가 없어 숫자로 인식합니다'); await runHblOcr(cv); } }
+  else if(mode==='list'){ await onListFiles(files); }
+}
+function grabFrame(cropGuide){
+  const v=$('camVideo'); const vw=v.videoWidth, vh=v.videoHeight; if(!vw) return null;
+  const cv=document.createElement('canvas');
+  if(!cropGuide){ cv.width=vw; cv.height=vh; cv.getContext('2d').drawImage(v,0,0); return cv; }
+  const er=v.getBoundingClientRect(), gr=$('camGuide').getBoundingClientRect();
+  const sc=Math.max(er.width/vw, er.height/vh); const ox=(er.width-vw*sc)/2, oy=(er.height-vh*sc)/2;
+  let sx=(gr.left-er.left-ox)/sc, sy=(gr.top-er.top-oy)/sc, sw=gr.width/sc, sh=gr.height/sc;
+  const padY=sh*0.15, padX=sw*0.03; sx-=padX; sw+=2*padX; sy=Math.max(0,sy-padY); sh=Math.min(vh-sy,sh+2*padY); sx=Math.max(0,sx); sw=Math.min(vw-sx,sw);
+  const up = sh<120? 120/sh : 1;
+  cv.width=Math.round(sw*up); cv.height=Math.round(sh*up);
+  cv.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,cv.width,cv.height); return cv;
+}
+function flash(){ const f=$('camFlash'); f.style.opacity=.7; setTimeout(()=>f.style.opacity=0,120); }
+$('camShut').onclick=async()=>{
+  if(camMode==='photo'){ const cv=grabFrame(false); if(!cv) return; flash(); const b=await resizeToJpeg(cv); await addPhotoBlob(b); updThumb(); }
+  else if(camMode==='hbl'){ const cv=grabFrame(true); if(!cv) return; flash(); scanPaused=true; await runHblOcr(cv); }
+  else if(camMode==='list'){ const cv=grabFrame(false); if(!cv) return; flash(); await runListOcr([cv]); }
+};
+
+/* ================= 바코드 ================= */
+let scanPaused=true, scanTimer=null, bdNative=null, zxReader=null;
+async function detectBarcodes(cv){
+  const out=[];
+  try{
+    if('BarcodeDetector' in window){
+      if(!bdNative){ let f=[]; try{ f=await BarcodeDetector.getSupportedFormats(); }catch(e){}
+        const want=['code_128','code_39','code_93','codabar','itf','ean_13','ean_8','upc_a','upc_e','qr_code','data_matrix','pdf417'].filter(x=>!f.length||f.includes(x));
+        bdNative=new BarcodeDetector({formats:want}); }
+      const r=await bdNative.detect(cv); r.forEach(x=>out.push(x.rawValue));
+      if(out.length) return clean(out);
+    }
+  }catch(e){ bdNative=false; }
+  if(window.ZXing){
+    if(!zxReader){ zxReader=new ZXing.MultiFormatReader(); const h=new Map(); const F=ZXing.BarcodeFormat;
+      h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[F.CODE_128,F.CODE_39,F.CODE_93,F.CODABAR,F.ITF,F.EAN_13,F.EAN_8,F.UPC_A,F.QR_CODE,F.DATA_MATRIX,F.PDF_417]);
+      h.set(ZXing.DecodeHintType.TRY_HARDER,true); zxReader.setHints(h); }
+    const tryDecode=c=>{ try{ const b=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(c))); return zxReader.decodeWithState(b).getText(); }catch(e){ return null; } finally{ zxReader.reset(); } };
+    let c=cv; if(c.width>1600){ const k=1600/c.width; const o=document.createElement('canvas'); o.width=1600; o.height=Math.round(c.height*k); o.getContext('2d').drawImage(c,0,0,o.width,o.height); c=o; }
+    let t=tryDecode(c);
+    if(!t){ const o=document.createElement('canvas'); o.width=c.height; o.height=c.width; const g=o.getContext('2d'); g.translate(o.width,0); g.rotate(Math.PI/2); g.drawImage(c,0,0); t=tryDecode(o); }
+    if(t) out.push(t);
+  }
+  return clean(out);
+}
+function clean(list){ const seen=new Set(); return list.map(v=>String(v).trim().toUpperCase().replace(/\s+/g,'')).filter(v=>v&&!seen.has(v)&&seen.add(v)); }
+let scanTick=0;
+async function scanLoop(){
+  if(scanPaused||camMode!=='hbl'||!$('cam').classList.contains('on')) return;
+  const cv=grabFrame((scanTick++)%3!==2); // 상자 안 위주, 3번에 1번은 화면 전체
+  if(cv){ const codes=await detectBarcodes(cv); if(scanPaused) return;
+    if(codes.length){ scanPaused=true; flash(); showBarcodes(codes); return; } }
+  scanTimer=setTimeout(scanLoop,220);
+}
+function showBarcodes(codes){
+  const tset=new Set(S.targets.map(t=>t.hbl));
+  const list=codes.map(c=>({v:c,n:normHbl(c),t:tset.has(normHbl(c))})).sort((a,b)=>b.t-a.t);
+  signal(list[0].t?'ok':(S.targets.length?'miss':'plain'));
+  if(list[0].t){ useHbl(list[0].n,'✓ 검사대상 일치 · 자동 입력'); return; }
+  const res=$('ocrRes'); res.classList.add('on');
+  res.innerHTML=`<div style="font-size:13px;color:#5b6b7c;font-weight:600;margin-bottom:8px">바코드 인식 결과</div>
+    ${list.map((c,i)=>`<button class="cand ${i?'':'best'} mono" data-v="${esc(c.n)}">${esc(c.n)}<small style="${c.t?'color:#1e7b34;font-weight:800;font-size:13px':(S.targets.length?'color:#b42318;font-weight:700;font-size:12px':'')}">${c.t?'✓ 검사대상 일치':(S.targets.length?'✕ 대상 리스트에 없음':'바코드')}</small></button>`).join('')}
+    <input class="in mono" id="bcEdit" value="${esc(list[0].n)}" placeholder="필요시 수정" style="margin:4px 0 10px">
+    <div style="display:flex;gap:8px"><button class="b g" id="bcRe">다시 스캔</button><button class="b p" id="bcOk">입력</button></div>`;
+  res.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ $('bcEdit').value=b.dataset.v; res.querySelectorAll('.cand').forEach(x=>x.classList.toggle('best',x===b)); });
+  $('bcOk').onclick=()=>useHbl($('bcEdit').value);
+  $('bcRe').onclick=()=>{ res.classList.remove('on'); scanPaused=false; scanLoop(); };
+}
+
+/* ================= 소리·진동 ================= */
+let actx=null;
+function unlockAudio(){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch(e){} }
+function tone(freq,start,dur,vol){ const o=actx.createOscillator(), g=actx.createGain(); o.type='square'; o.frequency.value=freq;
+  const t=actx.currentTime+start; g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+0.005); g.gain.setValueAtTime(vol,t+dur-0.02); g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur+0.02); }
+// ok: 검사대상과 일치(삑) / miss: 대상 리스트에 없음(뚜뚜) / plain: 대상 리스트 없이 인식(짧은 틱)
+function signal(kind){
+  const vib={ok:80,miss:[60,70,60],plain:40}[kind];
+  if(LS.get('vibrate',true)&&navigator.vibrate) navigator.vibrate(vib);
+  if(!LS.get('sound',true)) return;
+  try{ unlockAudio(); if(!actx) return; const v=0.08;
+    if(kind==='ok') tone(2400,0,0.12,v);
+    else if(kind==='miss'){ tone(420,0,0.11,v*1.4); tone(420,0.16,0.11,v*1.4); }
+    else tone(1600,0,0.06,v*0.8);
+  }catch(e){}
+}
+document.addEventListener('pointerdown',unlockAudio,{once:true});
+
+/* ================= OCR ================= */
+function ensureOcr(){
+  if(ocrReady) return ocrReady;
+  const base=new URL('lib/',location.href).href;
+  ocrReady=(async()=>{
+    const w=await Tesseract.createWorker('eng',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base.replace(/\/$/,''),gzip:true,cacheMethod:'write',cachePath:'inspect1'});
+    await w.setParameters({tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-',preserve_interword_spaces:'1'});
+    ocrWorker=w; return w;
+  })().catch(e=>{ ocrReady=null; throw e; });
+  return ocrReady;
+}
+function prep(cv,maxW){ // 흑백·대비 보정, 크기 제한
+  let w=cv.width,h=cv.height; const sc=maxW&&w>maxW?maxW/w:1;
+  const o=document.createElement('canvas'); o.width=Math.round(w*sc); o.height=Math.round(h*sc);
+  const g=o.getContext('2d'); g.drawImage(cv,0,0,o.width,o.height);
+  const d=g.getImageData(0,0,o.width,o.height), p=d.data;
+  for(let i=0;i<p.length;i+=4){ let y=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2]; y=(y-128)*1.35+128; y=y<0?0:y>255?255:y; p[i]=p[i+1]=p[i+2]=y; }
+  g.putImageData(d,0,0); return o;
+}
+function fixDigitLike(s){ // 숫자 위주 토큰의 O→0, I/L→1 보정
+  const letters=s.replace(/[0-9]/g,''); if(!letters) return s;
+  const head=s.match(/^[A-Z]*/)[0]; const rest=s.slice(head.length);
+  return head + rest.replace(/O/g,'0').replace(/[IL]/g,'1').replace(/Z/g,'2').replace(/B/g,'8');
+}
+function hblCandidates(text){
+  const out=new Map();
+  const add=(s,score)=>{ s=fixDigitLike(normHbl(s)); if(s.length<6||s.length>22) return; const dg=(s.match(/\d/g)||[]).length; if(dg<5) return;
+    let sc=score+dg/s.length*2-Math.abs(s.length-12)*0.15; if(/^20\d{6}$/.test(s)) sc-=3; if(!out.has(s)||out.get(s)<sc) out.set(s,sc); };
+  text.split(/\n/).forEach(line=>{ const L=line.toUpperCase().trim(); if(!L) return;
+    add(L.replace(/[\s-]/g,''),1.5);
+    L.split(/\s+/).forEach(t=>add(t,1));
+    // 공백으로 끊어진 숫자 묶음 합치기
+    const m=L.match(/[A-Z0-9]+(?:[\s-][0-9]{2,})+/g); if(m) m.forEach(x=>add(x,1.8));
+  });
+  return [...out.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+}
+async function runHblOcr(cv){
+  const res=$('ocrRes'); res.classList.add('on'); res.innerHTML='<div style="text-align:center;padding:18px;color:#556">숫자 인식 중… (처음 한 번은 준비에 시간이 걸립니다)</div>';
+  try{
+    const w=await ensureOcr(); await w.setParameters({tessedit_pageseg_mode:'6'});
+    const r=await w.recognize(prep(cv,1600));
+    let cands=hblCandidates(r.data.text).slice(0,4);
+    const tset=new Set(S.targets.map(t=>t.hbl)); const hit=cands.find(c=>tset.has(c));
+    if(hit){ cands=[hit,...cands.filter(c=>c!==hit)]; } if(cands.length) signal(hit?'ok':(S.targets.length?'miss':'plain'));
+    if(hit){ useHbl(hit,'✓ 검사대상 일치 · 자동 입력'); return; }
+    res.innerHTML=`<div style="font-size:13px;color:#5b6b7c;font-weight:600;margin-bottom:8px">${cands.length?'인식 결과 — 맞는 번호를 누르세요':'번호를 찾지 못했습니다'}</div>
+      ${cands.map((c,i)=>`<button class="cand ${i?'':'best'} mono" data-v="${c}">${c}<small>${i?'다른 후보':'가장 유력'}</small></button>`).join('')}
+      <input class="in mono" id="ocrEdit" placeholder="직접 수정 후 입력" value="${esc(cands[0]||'')}" style="margin:4px 0 10px">
+      <div style="display:flex;gap:8px"><button class="b g" id="ocrRe">다시 찍기</button><button class="b p" id="ocrOk">입력</button></div>
+      <div style="font-size:11px;color:#8a96a3;margin-top:8px;text-align:center">인식에 쓴 사진은 저장되지 않습니다</div>`;
+    res.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ $('ocrEdit').value=b.dataset.v; res.querySelectorAll('.cand').forEach(x=>x.classList.toggle('best',x===b)); });
+    $('ocrRe').onclick=()=>{ res.classList.remove('on'); if(camStream){ scanPaused=false; scanLoop(); } };
+    $('ocrOk').onclick=()=>useHbl($('ocrEdit').value);
+  }catch(e){ res.innerHTML=`<div class="msg">인식 기능을 불러오지 못했습니다.\n${esc(e.message||e)}</div><button class="b g" style="width:100%" onclick="document.getElementById('ocrRes').classList.remove('on')">닫기</button>`; }
+}
+function useHbl(v,msg){ v=normHbl(v); if(!v) return; $('fHbl').value=v; closeCam(); hblCheck(); saveDraftLS(); toast((msg?msg+'\n':'HBL 입력: ')+v,msg?2500:2000); }
+
+/* --- 검사대상 리스트 OCR --- */
+async function onListFiles(files){
+  if(!files||!files.length) return;
+  const cvs=[]; for(const f of files){ const im=await loadImage(f); const cv=document.createElement('canvas'); cv.width=im.naturalWidth; cv.height=im.naturalHeight; cv.getContext('2d').drawImage(im,0,0); cvs.push(cv); }
+  await runListOcr(cvs);
+}
+let listPending=[]; // 검토 대기
+function listTokens(text){
+  const found=[];
+  text.split(/\n/).forEach(line=>{ const L=line.toUpperCase();
+    L.split(/[\s|,;:]+/).forEach(t=>{ const s=fixDigitLike(normHbl(t)); const dg=(s.match(/\d/g)||[]).length; if(s.length>=8&&s.length<=22&&dg>=6) found.push(s); });
+  });
+  return found;
+}
+function judge(list){ // 길이 분포로 HBL 추정, 날짜·이상치 제외 표시
+  const lenCnt={}; list.forEach(s=>lenCnt[s.length]=(lenCnt[s.length]||0)+1);
+  const main=Object.entries(lenCnt).sort((a,b)=>b[1]-a[1]).slice(0,3).filter(([l,c])=>c>=Math.max(2,list.length*0.1)).map(x=>+x[0]);
+  return list.map(s=>{ let why='';
+    if(/^20\d{2}[01]\d[0-3]\d/.test(s)&&s.length<=14) why='날짜형';
+    else if(main.length && !main.includes(s.length)) why='길이 다름';
+    return {hbl:s,on:!why,why}; });
+}
+async function runListOcr(cvs){
+  busy(true,'리스트 인식 준비 중…');
+  try{
+    const w=await ensureOcr(); await w.setParameters({tessedit_pageseg_mode:'11'});
+    let all=[];
+    for(let i=0;i<cvs.length;i++){ busy(true,`리스트 인식 중… (${i+1}/${cvs.length})\n100건 기준 10~30초 걸릴 수 있습니다`); const r=await w.recognize(prep(cvs[i],2600)); all=all.concat(listTokens(r.data.text)); }
+    busy(false);
+    const exist=new Set(S.targets.map(t=>t.hbl)); const seen=new Set();
+    const uniq=all.filter(s=>{ if(seen.has(s)) return false; seen.add(s); return true; });
+    listPending = judge(uniq).map(x=>exist.has(x.hbl)?{...x,on:false,why:'이미 있음'}:x);
+    if($('cam').classList.contains('on')) closeCam();
+    reviewList();
+  }catch(e){ busy(false); toast('인식 실패: '+(e.message||e),3000); }
+}
+function reviewList(){
+  const n=listPending.filter(x=>x.on).length;
+  openSheet(`<div class="sh">인식된 HBL 확인 (${listPending.length}개)<button class="x" id="rvX">×</button></div>
+    <div style="padding:8px 16px;font-size:12px;color:#5b6b7c;line-height:1.5">체크된 번호만 검사대상에 추가됩니다. 잘못 읽은 글자는 바로 고칠 수 있습니다.</div>
+    <div class="sb" id="rvB">${listPending.length?listPending.map((x,i)=>`<div class="chk"><input type="checkbox" data-i="${i}" ${x.on?'checked':''}><input class="in mono" data-e="${i}" value="${esc(x.hbl)}">${x.why?`<span class="why">${x.why}</span>`:''}</div>`).join(''):'<div class="empty">HBL 형태의 번호를 찾지 못했습니다.<br>더 가까이, 반듯하게 다시 찍어 보세요.</div>'}</div>
+    <div class="sf"><button class="b g" id="rvMore">📷 더 찍기</button><button class="b p" id="rvOk">추가 (<span id="rvN">${n}</span>건)</button></div>`);
+  const upd=()=>$('rvN').textContent=listPending.filter(x=>x.on).length;
+  $('sheet').querySelectorAll('[data-i]').forEach(c=>c.onchange=()=>{ listPending[+c.dataset.i].on=c.checked; upd(); });
+  $('sheet').querySelectorAll('[data-e]').forEach(c=>c.onchange=()=>{ listPending[+c.dataset.e].hbl=normHbl(c.value); });
+  $('rvX').onclick=async()=>{ if(listPending.length && !await confirmBox('인식 결과를 버릴까요?','버리기','d')){ reviewList(); return; } listPending=[]; closeSheet(); };
+  $('rvMore').onclick=()=>{ closeSheet(); toast('나머지 부분을 찍으세요. 결과는 합쳐집니다'); const keep=listPending; openCam('list'); runListOcr._keep=keep; };
+  $('rvOk').onclick=async()=>{ const add=listPending.filter(x=>x.on&&x.hbl).map(x=>x.hbl); await addTargets(add); listPending=[]; closeSheet(); };
+}
+// '더 찍기' 후 결과 합치기
+const _runListOcr=runListOcr;
+runListOcr=async function(cvs){ const keep=runListOcr._keep||[]; runListOcr._keep=null; await _runListOcr(cvs);
+  if(keep.length){ const have=new Set(listPending.map(x=>x.hbl)); listPending=keep.concat(listPending.filter(x=>!keep.some(k=>k.hbl===x.hbl))); reviewList(); } };
+async function addTargets(list){
+  const exist=new Set(S.targets.map(t=>t.hbl)); let order=S.targets.length; let n=0;
+  await tx(['targets'],'readwrite',t=>{ const s=t.objectStore('targets'); list.forEach(h=>{ h=normHbl(h); if(!h||exist.has(h)) return; exist.add(h); s.add({date:S.date,hbl:h,order:order++,added:new Date().toISOString()}); n++; }); });
+  await loadDay(); renderTargets(); toast(`검사대상 ${n}건 추가 (총 ${S.targets.length}건)`);
+}
+
+/* ================= 검사대상 화면 ================= */
+function openTargets(tab){ if(tab) S.tgtTab=tab; renderTargets(); show('vTarget'); }
+$('btnTarget').onclick=()=>openTargets();
+$('btnTgtBack').onclick=()=>{ renderList(); show('vList'); };
+$('tTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.tgtTab=b.dataset.t; renderTargets(); });
+function renderTargets(){
+  const c=compare();
+  $('tSub').textContent=S.date+' · 사진은 저장되지 않음';
+  $('tCnt').innerHTML=`<span class="chip">대상 ${S.targets.length}</span><span class="chip g">검사완료 ${c.done.length}</span><span class="chip t">미검사 ${c.todo.length}</span><span class="chip">대상외 검사 ${c.out.length}</span>`;
+  $('tTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tgtTab));
+  const recBy={}; S.records.forEach(r=>{ const h=normHbl(r.hbl); if(h&&!recBy[h]) recBy[h]=r; });
+  let rows=[];
+  if(S.tgtTab==='todo') rows=c.todo.map(t=>({h:t.hbl,st:'todo',lab:'미검사'}));
+  if(S.tgtTab==='done') rows=c.done.map(t=>({h:t.hbl,st:'done',lab:'연번 '+recBy[t.hbl].seq,id:recBy[t.hbl].id}));
+  if(S.tgtTab==='all') rows=S.targets.map(t=>recBy[t.hbl]?{h:t.hbl,st:'done',lab:'연번 '+recBy[t.hbl].seq,id:recBy[t.hbl].id}:{h:t.hbl,st:'todo',lab:'미검사'});
+  if(S.tgtTab==='out') rows=c.out.map(r=>({h:r.hbl,st:'out',lab:'연번 '+r.seq,id:r.id}));
+  const box=$('tScroll');
+  if(!S.targets.length && S.tgtTab!=='out'){ box.innerHTML='<div class="empty">검사대상 리스트가 없습니다.<br>검사 나가기 전에 HBL 리스트를<br><b>📷 리스트 촬영</b>으로 찍어 주세요.<br><br>여러 장으로 나눠 찍어도 합쳐집니다.</div>'; return; }
+  if(!rows.length){ box.innerHTML=`<div class="empty">${S.tgtTab==='todo'?'미검사 건이 없습니다 👍':'해당 건이 없습니다'}</div>`; return; }
+  box.innerHTML=`<table class="lst tgt"><thead><tr><th class="no">#</th><th>HBL 번호</th><th style="text-align:right">상태</th></tr></thead><tbody>${rows.map((r,i)=>`<tr data-h="${r.h}" data-id="${r.id||''}"><td class="no">${i+1}</td><td class="mono">${esc(r.h)}</td><td style="text-align:right"><span class="st ${r.st}">${r.lab}</span></td></tr>`).join('')}</tbody></table>
+    ${S.tgtTab==='todo'?'<div class="hint" style="padding:10px 16px">미검사 번호를 누르면 그 HBL로 새 건 입력을 시작합니다.</div>':''}`;
+  box.querySelectorAll('tr[data-h]').forEach(tr=>tr.onclick=async()=>{
+    if(tr.dataset.id){ await openRecord(+tr.dataset.id); return; }
+    const v=await ask(tr.dataset.h,[{t:'대상에서 삭제',v:'del',cls:'d'},{t:'이 번호로 새 건 입력',v:'new',cls:'p'}]);
+    if(v==='new') await newRecord(tr.dataset.h);
+    if(v==='del'){ const t=S.targets.find(x=>x.hbl===tr.dataset.h); await tx(['targets'],'readwrite',x=>x.objectStore('targets').delete(t.id)); await loadDay(); renderTargets(); }
+  });
+}
+$('btnTgtCam').onclick=()=>openCam('list');
+$('btnTgtType').onclick=async()=>{
+  const v=await new Promise(res=>{ modalResolve=res;
+    openSheet(`<div class="sh">HBL 직접 입력</div><div style="padding:14px"><textarea class="in mono" id="ttIn" style="min-height:160px" placeholder="여러 개는 줄바꿈·쉼표·공백으로 구분&#10;(엑셀에서 복사해 붙여넣기 가능)"></textarea></div><div class="sf"><button class="b g" id="ttC">취소</button><button class="b p" id="ttO">추가</button></div>`,{center:true});
+    $('ttC').onclick=()=>closeSheet(null); $('ttO').onclick=()=>closeSheet($('ttIn').value);
+  });
+  if(v){ const list=v.split(/[\s,;]+/).map(normHbl).filter(s=>s.length>=4); await addTargets(list); }
+};
+$('btnTgtMore').onclick=async()=>{
+  const v=await ask(`검사대상 ${S.targets.length}건 (${S.date})`,[{t:'닫기',v:null},{t:'대상 전체 삭제',v:'clr',cls:'d'}]);
+  if(v==='clr' && await confirmBox('이 날짜의 검사대상 리스트를 모두 삭제할까요?\n(검사 입력 자료는 그대로 남습니다)','삭제','d')){
+    const ids=S.targets.map(t=>t.id); await tx(['targets'],'readwrite',t=>{ const s=t.objectStore('targets'); ids.forEach(i=>s.delete(i)); }); await loadDay(); renderTargets(); }
+};
+
+/* ================= 내보내기 ================= */
+async function buildExport(date){
+  const recs=await recordsOf(date); const tg=await targetsOf(date);
+  const used={}; const rows=[]; const files=[]; let maxPh=0;
+  for(const r of recs){ const ph=await photosOf(r.id); const base=normHbl(r.hbl)||('연번'+r.seq); const names=[];
+    ph.forEach(p=>{ used[base]=(used[base]||0)+1; const nm=base+'-'+pad2(used[base])+'.jpg'; names.push(nm); files.push({name:nm,blob:p.blob}); });
+    maxPh=Math.max(maxPh,names.length); rows.push({r,names}); }
+  const head=['연번','HBL','이상유무','검사결과코드','검사결과코드명','비고(메모)','검사자','검사장소','회차','검사시각','사진수'];
+  const phCol=head.length;
+  for(let i=1;i<=maxPh;i++) head.push('사진'+i);
+  const aoa=[head];
+  // 코드: "13, 14, 15" / 코드명: 1개면 전체 이름, 여러 개면 "자가사용범위 초과(수량과다) 외 2" (검사결과 1 기준)
+  const nameOf=cs=>!cs.length?'':cs.length===1?CODE_MAP[cs[0]]:CODE_MAP[cs[0]]+' 외 '+(cs.length-1);
+  rows.forEach(({r,names})=>{ const cs=codesOf(r);
+    aoa.push([r.seq,r.hbl,abnOf(cs),cs.join(', '),nameOf(cs),r.memo,r.inspector,r.place,r.round,hhmm(r.time),names.length,...names]); });
+  const ws=XLSX.utils.aoa_to_sheet(aoa);
+  rows.forEach(({r,names},ri)=>{ const rr=ri+1; ws[XLSX.utils.encode_cell({r:rr,c:1})].t='s'; ws[XLSX.utils.encode_cell({r:rr,c:3})]={t:'s',v:codesOf(r).join(', ')};
+    names.forEach((nm,i)=>{ const cell=ws[XLSX.utils.encode_cell({r:rr,c:phCol+i})]; if(cell) cell.l={Target:'사진/'+nm,Tooltip:'사진 열기'}; }); });
+  ws['!cols']=[{wch:5},{wch:16},{wch:8},{wch:12},{wch:28},{wch:40},{wch:8},{wch:24},{wch:5},{wch:7},{wch:6},...Array(maxPh).fill({wch:18})];
+  ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(aoa.length-1,0),c:head.length-1}})};
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'검사결과');
+  if(tg.length){
+    const recBy={}; recs.forEach(r=>{ const h=normHbl(r.hbl); if(h&&!recBy[h]) recBy[h]=r; }); const tset=new Set(tg.map(t=>t.hbl));
+    const a2=[['#','HBL','상태','연번']]; tg.forEach((t,i)=>a2.push([i+1,t.hbl,recBy[t.hbl]?'검사완료':'미검사',recBy[t.hbl]?recBy[t.hbl].seq:'']));
+    recs.filter(r=>normHbl(r.hbl)&&!tset.has(normHbl(r.hbl))).forEach(r=>a2.push(['',r.hbl,'대상외 검사',r.seq]));
+    const w2=XLSX.utils.aoa_to_sheet(a2); w2['!cols']=[{wch:5},{wch:18},{wch:10},{wch:6}]; XLSX.utils.book_append_sheet(wb,w2,'검사대상 대비');
+  }
+  const xbuf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  return {recs,tg,files,xbuf};
+}
+async function makeZips(date,limitMB){
+  const {recs,files,xbuf}=await buildExport(date);
+  const tag=date.replace(/-/g,''); const base='검사결과_'+tag;
+  const limit=limitMB>0?limitMB*1024*1024*0.97:Infinity;
+  const parts=[[]]; let size=xbuf.byteLength;
+  files.forEach(f=>{ if(size+f.blob.size>limit && parts[parts.length-1].length){ parts.push([]); size=0; } parts[parts.length-1].push(f); size+=f.blob.size; });
+  const out=[];
+  for(let i=0;i<parts.length;i++){
+    const z=new JSZip(); if(i===0) z.file(base+'.xlsx',xbuf); const d=z.folder('사진'); parts[i].forEach(f=>d.file(f.name,f.blob));
+    const blob=await z.generateAsync({type:'blob',compression:'STORE'});
+    const nm=parts.length>1?`${base}_${i+1}of${parts.length}.zip`:`${base}.zip`;
+    out.push(new File([blob],nm,{type:'application/zip'}));
+  }
+  return {zips:out,count:recs.length,photos:files.length};
+}
+function fmtMB(b){ return (b/1048576).toFixed(1)+'MB'; }
+$('btnExport').onclick=async()=>{
+  const recs=S.records; if(!recs.length){ toast('내보낼 자료가 없습니다'); return; }
+  let total=0; for(const r of recs){ (await photosOf(r.id)).forEach(p=>total+=p.blob.size); }
+  const lim=LS.get('splitMB',20);
+  openSheet(`<div class="sh">내보내기 (${S.date})<button class="x" id="exX">×</button></div>
+    <div class="msg">검사 ${recs.length}건 · 사진 ${Object.values(S.photoCount).reduce((a,b)=>a+b,0)}장 · 약 ${fmtMB(total)}${S.targets.length?`\n검사대상 ${S.targets.length}건 (미검사 ${compare().todo.length}건) — 엑셀 두 번째 시트`:''}\n\nZIP 안에 엑셀 파일과 '사진' 폴더가 들어갑니다.</div>
+    <div class="row"><label>메일 첨부용 분할 크기</label><select class="in" id="exLim" style="width:auto;flex:none">${[[10,'10MB'],[20,'20MB'],[25,'25MB'],[0,'나누지 않음']].map(([v,t])=>`<option value="${v}" ${v===lim?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="sf" style="flex-direction:column"><button class="b p" id="exShare">메일 등으로 공유</button><button class="b o" id="exSave">파일로 저장</button><button class="b d" id="exDel" style="margin-top:6px">내보낸 후 이 날짜 자료 삭제</button></div>`);
+  $('exX').onclick=()=>closeSheet();
+  $('exLim').onchange=e=>LS.set('splitMB',+e.target.value);
+  const build=async()=>{ busy(true,'파일 만드는 중…'); try{ return await makeZips(S.date,+$('exLim').value); } finally{ busy(false); } };
+  $('exShare').onclick=async()=>{ const r=await build();
+    if(navigator.canShare && navigator.canShare({files:r.zips})){
+      try{ await navigator.share({files:r.zips,title:r.zips[0].name}); }catch(e){ if(e.name!=='AbortError') toast('공유 실패: 파일로 저장을 이용하세요',3000); }
+      if(r.zips.length>1) toast(`${r.zips.length}개 파일로 나뉘었습니다. 메일 한도에 맞게 나눠 보내세요`,4000);
+    } else { toast('이 브라우저는 파일 공유를 지원하지 않아 저장합니다',2500); downloadAll(r.zips); } };
+  $('exSave').onclick=async()=>{ const r=await build(); downloadAll(r.zips); };
+  $('exDel').onclick=async()=>{ closeSheet(); if(await confirmBox(`${S.date} 자료(검사 ${recs.length}건, 사진, 검사대상)를 모두 삭제할까요?\n먼저 내보내기가 끝났는지 확인하세요.`,'삭제','d')) { await deleteDate(S.date); toast('삭제했습니다'); } };
+};
+function downloadAll(files){ files.forEach((f,i)=>setTimeout(()=>{ const a=document.createElement('a'); const u=URL.createObjectURL(f); a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); },i*800)); toast(files.length+'개 파일 저장'); }
+async function deleteDate(date){
+  const recs=await recordsOf(date); const tg=await targetsOf(date);
+  await tx(['records','photos','targets'],'readwrite',t=>{ const rs=t.objectStore('records'), ps=t.objectStore('photos'), ts=t.objectStore('targets');
+    recs.forEach(r=>{ rs.delete(r.id); const ix=ps.index('rec').openCursor(IDBKeyRange.only(r.id)); ix.onsuccess=()=>{const c=ix.result; if(c){c.delete();c.continue();}}; });
+    tg.forEach(x=>ts.delete(x.id)); });
+  await refreshList();
+}
+
+/* ================= 설정 ================= */
+$('btnSettings').onclick=async()=>{
+  let est=''; try{ const e=await navigator.storage.estimate(); est=`사용 중 ${fmtMB(e.usage||0)}`; }catch(e){}
+  const all=await getAll('records'); const gap=LS.get('roundGapH',2);
+  openSheet(`<div class="sh">설정<button class="x" id="stX">×</button></div><div class="sb">
+    <button class="it" id="stInsp">검사자 이름<span class="r">${esc(inspector()||'미입력')} ›</span></button>
+    <div class="row"><label>새 회차 확인 (마지막 입력 후)</label><select class="in" id="stGap" style="width:auto;flex:none">${[[1,'1시간'],[2,'2시간'],[3,'3시간'],[0,'묻지 않음']].map(([v,t])=>`<option value="${v}" ${v===gap?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="row"><label>인식 소리 (일치 '삑' / 불일치 '뚜뚜')</label><input type="checkbox" id="stSnd" ${LS.get('sound',true)?'checked':''} style="width:22px;height:22px"><button class="sbtn" id="stTest">들어보기</button></div>
+    <div class="row"><label>인식 진동</label><input type="checkbox" id="stVib" ${LS.get('vibrate',true)?'checked':''} style="width:22px;height:22px"></div>
+    <div class="sec">자료</div>
+    <div class="row" style="color:#556;font-size:13px">저장된 검사 ${all.length}건 · ${est}</div>
+    <button class="it" id="stAll" style="color:#d92d20">전체 삭제 (모든 날짜·사진·검사대상)</button>
+    <div class="sec">사용 안내</div>
+    <div class="msg" style="font-size:13px;color:#556;padding-top:4px">· HBL: 바코드 자동 인식, 바코드가 없으면 셔터로 숫자 인식\n· 음성입력: 입력칸을 누른 뒤 키보드의 🎤 버튼 사용\n· 자료는 이 휴대폰 안에만 저장됩니다\n· 검사 후에는 바로 내보내기하세요 (특히 아이폰)\n· 홈 화면에 추가하면 앱처럼 쓸 수 있습니다\n\n버전 ${APP_VER}</div>
+  </div>`);
+  $('stX').onclick=()=>closeSheet();
+  $('stGap').onchange=e=>LS.set('roundGapH',+e.target.value);
+  $('stSnd').onchange=e=>LS.set('sound',e.target.checked); $('stVib').onchange=e=>LS.set('vibrate',e.target.checked);
+  $('stTest').onclick=()=>{ signal('ok'); setTimeout(()=>signal('miss'),700); };
+  $('stInsp').onclick=async()=>{ closeSheet(); const v=await promptBox('검사자 이름',inspector(),'예: 홍길동'); if(v){ LS.set('inspector',v); renderList(); } };
+  $('stAll').onclick=async()=>{ closeSheet(); if(!await confirmBox('모든 날짜의 검사자료·사진·검사대상을 삭제합니다.\n되돌릴 수 없습니다. 계속할까요?','전체 삭제','d')) return;
+    if(!await confirmBox('정말 전체 삭제할까요?','삭제','d')) return;
+    await tx(['records','photos','targets','draftPhotos'],'readwrite',t=>{ ['records','photos','targets','draftPhotos'].forEach(s=>t.objectStore(s).clear()); });
+    LS.del('draft'); LS.del('session'); await refreshList(); toast('전체 삭제했습니다'); };
+};
+
+/* ================= 시작 ================= */
+(async function init(){
+  await openDB();
+  try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  await refreshList(true);
+  if(!inspector()){ const v=await promptBox('검사자 이름을 입력하세요 (최초 1회)','','예: 홍길동'); if(v) LS.set('inspector',v); renderList(); }
+  const d=LS.get('draft',null);
+  if(d){ const v=await ask(`작성 중이던 건이 있습니다.\n(연번 ${d.seq} · ${d.hbl||'HBL 없음'})\n이어서 작성할까요?`,[{t:'버리기',v:false,cls:'d'},{t:'이어서 작성',v:true,cls:'p'}]);
+    if(v){ const ph=await getAll('draftPhotos'); let photos;
+      if(LS.get('draftHasPhotos',false)) photos=ph.sort((a,b)=>a.idx-b.idx).map(p=>({blob:p.blob,url:null}));
+      else if(d.id) photos=(await photosOf(d.id)).map(p=>({blob:p.blob,url:null})); else photos=[];
+      S.date=d.date; await loadDay(); S.cur={...d,codes:codesOf(d).length?codesOf(d).slice():[''],photos,orig:'__restored__'}; fillDetail(); show('vDetail'); }
+    else await clearDraft(); }
+  if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(S.cur) saveDraftLS(); if($('cam').classList.contains('on')) closeCam(); } });
+</script>
+</body>
+</html>
