@@ -248,7 +248,7 @@ textarea.in{min-height:84px;resize:vertical;line-height:1.45}
 <script>
 'use strict';
 /* ================= 기준 자료 ================= */
-const APP_VER = '1.3.2';
+const APP_VER = '1.4.0';
 const NORMAL_CODE = '00';
 const codesOf = r => Array.isArray(r.codes)? r.codes : (r.code? String(r.code).split(',').filter(Boolean) : []);
 const abnOf = cs => !cs.length? '' : (cs.length===1&&cs[0]===NORMAL_CODE? '이상없음' : '이상있음');
@@ -1037,19 +1037,21 @@ $('btnExport').onclick=async()=>{
   openSheet(`<div class="sh">내보내기 (${S.date})<button class="x" id="exX">×</button></div>
     <div class="msg">검사 ${recs.length}건 · 사진 ${Object.values(S.photoCount).reduce((a,b)=>a+b,0)}장 · 약 ${fmtMB(total)}${S.targets.length?`\n검사대상 ${S.targets.length}건 (미검사 ${compare().todo.length}건) — 엑셀 두 번째 시트`:''}\n\nZIP 안에 엑셀 파일과 '사진' 폴더가 들어갑니다.</div>
     <div class="row"><label>메일 첨부용 분할 크기</label><select class="in" id="exLim" style="width:auto;flex:none">${[[10,'10MB'],[20,'20MB'],[25,'25MB'],[0,'나누지 않음']].map(([v,t])=>`<option value="${v}" ${v===lim?'selected':''}>${t}</option>`).join('')}</select></div>
-    <div class="sf" style="flex-direction:column"><button class="b p" id="exShare">메일 등으로 공유</button><button class="b o" id="exSave">파일로 저장</button><button class="b d" id="exDel" style="margin-top:6px">내보낸 후 이 날짜 자료 삭제</button></div>`);
+    <div class="sf" style="flex-direction:column"><button class="b p" id="exSave">① 파일로 저장 (다운로드 폴더)</button><button class="b o" id="exMail">② 메일 쓰기 (저장한 파일 첨부)</button><button class="b d" id="exDel" style="margin-top:6px">내보낸 후 이 날짜 자료 삭제</button></div>`);
   $('exX').onclick=()=>closeSheet();
   $('exLim').onchange=e=>LS.set('splitMB',+e.target.value);
   const build=async()=>{ busy(true,'파일 만드는 중…'); try{ return await makeZips(S.date,+$('exLim').value); } finally{ busy(false); } };
-  $('exShare').onclick=async()=>{ const r=await build();
-    if(navigator.canShare && navigator.canShare({files:r.zips})){
-      try{ await navigator.share({files:r.zips,title:r.zips[0].name}); }catch(e){ if(e.name!=='AbortError') toast('공유 실패: 파일로 저장을 이용하세요',3000); }
-      if(r.zips.length>1) toast(`${r.zips.length}개 파일로 나뉘었습니다. 메일 한도에 맞게 나눠 보내세요`,4000);
-    } else { toast('이 브라우저는 파일 공유를 지원하지 않아 저장합니다',2500); downloadAll(r.zips); } };
-  $('exSave').onclick=async()=>{ const r=await build(); downloadAll(r.zips); };
+  let lastZips=null;
+  $('exSave').onclick=async()=>{ const r=await build(); lastZips=r.zips; downloadAll(r.zips); };
+  $('exMail').onclick=()=>{
+    const to=LS.get('mailTo',''); const tag=S.date.replace(/-/g,'');
+    const files=lastZips? lastZips.map(f=>f.name).join(', ') : '검사결과_'+tag+'.zip';
+    const body=`${S.date} 현장검사 결과 ${recs.length}건\n첨부: ${files}\n(휴대폰 '다운로드' 폴더에서 첨부)`;
+    location.href=`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent('현장검사 결과 '+S.date+(lastZips&&lastZips.length>1?` (${lastZips.length}개 파일)`:''))}&body=${encodeURIComponent(body)}`;
+  };
   $('exDel').onclick=async()=>{ closeSheet(); if(await confirmBox(`${S.date} 자료(검사 ${recs.length}건, 사진, 검사대상)를 모두 삭제할까요?\n먼저 내보내기가 끝났는지 확인하세요.`,'삭제','d')) { await deleteDate(S.date); toast('삭제했습니다'); } };
 };
-function downloadAll(files){ files.forEach((f,i)=>setTimeout(()=>{ const a=document.createElement('a'); const u=URL.createObjectURL(f); a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); },i*800)); toast(files.length+'개 파일 저장'); }
+function downloadAll(files){ if(files.length>1) toast(`${files.length}개 파일로 나뉘어 저장됩니다`,3000); files.forEach((f,i)=>setTimeout(()=>{ const a=document.createElement('a'); const u=URL.createObjectURL(f); a.href=u; a.download=f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),30000); },i*800)); setTimeout(()=>toast(`다운로드 폴더에 저장했습니다\n② 메일 쓰기에서 첨부하세요`,3500),files.length*800); }
 async function deleteDate(date){
   const recs=await recordsOf(date); const tg=await targetsOf(date);
   await tx(['records','photos','targets'],'readwrite',t=>{ const rs=t.objectStore('records'), ps=t.objectStore('photos'), ts=t.objectStore('targets');
@@ -1067,6 +1069,8 @@ $('btnSettings').onclick=async()=>{
     <div class="row"><label>새 회차 확인 (마지막 입력 후)</label><select class="in" id="stGap" style="width:auto;flex:none">${[[1,'1시간'],[2,'2시간'],[3,'3시간'],[0,'묻지 않음']].map(([v,t])=>`<option value="${v}" ${v===gap?'selected':''}>${t}</option>`).join('')}</select></div>
     <div class="row"><label>인식 소리 (일치 '삑' / 불일치 '뚜뚜')</label><input type="checkbox" id="stSnd" ${LS.get('sound',true)?'checked':''} style="width:22px;height:22px"><button class="sbtn" id="stTest">들어보기</button></div>
     <div class="row"><label>인식 진동</label><input type="checkbox" id="stVib" ${LS.get('vibrate',true)?'checked':''} style="width:22px;height:22px"></div>
+    <button class="it" id="stMail">메일 받는 주소<span class="r">${esc(LS.get('mailTo','')||'미입력')} ›</span></button>
+    <button class="it" id="stInstall">앱으로 설치 (앱스 화면에 추가)<span class="r">${isStandalone()?'설치되어 실행 중':(deferredInstall?'설치 가능 ›':'방법 보기 ›')}</span></button>
     <div class="sec">자료</div>
     <div class="row" style="color:#556;font-size:13px">저장된 검사 ${all.length}건 · ${est}</div>
     <button class="it" id="stAll" style="color:#d92d20">전체 삭제 (모든 날짜·사진·검사대상)</button>
@@ -1077,12 +1081,23 @@ $('btnSettings').onclick=async()=>{
   $('stGap').onchange=e=>LS.set('roundGapH',+e.target.value);
   $('stSnd').onchange=e=>LS.set('sound',e.target.checked); $('stVib').onchange=e=>LS.set('vibrate',e.target.checked);
   $('stTest').onclick=()=>{ signal('ok'); setTimeout(()=>signal('miss'),700); };
+  $('stMail').onclick=async()=>{ closeSheet(); const v=await promptBox('메일 받는 주소 (내보내기 ② 메일 쓰기에 자동 입력)',LS.get('mailTo',''),'예: 외부망에서 쓰는 메일 주소'); if(v!==null) LS.set('mailTo',v); };
+  $('stInstall').onclick=async()=>{ closeSheet();
+    if(isStandalone()){ toast('이미 앱으로 실행 중입니다'); return; }
+    if(deferredInstall){ deferredInstall.prompt(); const c=await deferredInstall.userChoice; deferredInstall=null; if(c&&c.outcome==='accepted') toast('설치되었습니다. 앱스 화면을 확인하세요',3000); return; }
+    await ask('크롬 메뉴(⋮) → "앱 설치" (또는 "홈 화면에 추가" → "설치")를 누르세요.\n\n· "바로가기 만들기"로 하면 홈 화면에만 생기고 앱스 화면에는 생기지 않습니다.\n· 설치 후 홈 화면 아이콘을 길게 눌러 "홈에서 삭제"하면 앱스 화면에만 남습니다. ("앱 삭제"는 누르지 마세요)\n· 아이폰은 사파리 공유 → 홈 화면에 추가만 가능합니다.',[{t:'확인',v:1,cls:'p'}]); };
   $('stInsp').onclick=async()=>{ closeSheet(); const v=await promptBox('검사자 이름',inspector(),'예: 홍길동'); if(v){ LS.set('inspector',v); renderList(); } };
   $('stAll').onclick=async()=>{ closeSheet(); if(!await confirmBox('모든 날짜의 검사자료·사진·검사대상을 삭제합니다.\n되돌릴 수 없습니다. 계속할까요?','전체 삭제','d')) return;
     if(!await confirmBox('정말 전체 삭제할까요?','삭제','d')) return;
     await tx(['records','photos','targets','draftPhotos'],'readwrite',t=>{ ['records','photos','targets','draftPhotos'].forEach(s=>t.objectStore(s).clear()); });
     LS.del('draft'); LS.del('session'); await refreshList(); toast('전체 삭제했습니다'); };
 };
+
+/* ================= 설치 ================= */
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredInstall=e; });
+window.addEventListener('appinstalled',()=>{ deferredInstall=null; toast('설치되었습니다'); });
+function isStandalone(){ return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true; }
 
 /* ================= 시작 ================= */
 (async function init(){
